@@ -24,3 +24,5 @@
 #status{overflow-wrap:anywhere;line-height:1.4}#status:not(:empty){position:static;margin-top:10px}
 
 .session{margin:0 0 24px;border-radius:14px;overflow:hidden;border:1px solid #604139}.session svg{display:block;width:100%;stroke:none;fill:#11121b}
+
+.roomMix{width:48%}.roomMix .strip{width:100%}.roomMix label,.roomMix .strip button{flex:0 0 106px;min-width:0;font-size:13px}.roomMix output{min-width:41px;text-align:right}.roomMix input{min-width:0}@media(max-width:760px){.roomMix{width:100%}}

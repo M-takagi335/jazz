@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const config={style:0,shuffle:false,master:82,piano:89,bass:70,drums:66,cafe:32,cafeOff:true,pedal:70,tempo:0}
+const config={style:0,shuffle:false,master:82,piano:89,bass:70,drums:66,voice:80,sara:80,page:40,cafe:32,cafeOff:true,pedal:70,tempo:0}
 try{const saved=JSON.parse(localStorage.getItem('nocturne-1'))
  for(const key of [...Object.keys(config),'bassOff','pianoOff','drumsOff'])if(saved&&key in saved)config[key]=saved[key]}catch{}
 let room,ctx,engine,mix,bank,playing=false,current,queue=[],timer,loading=false
@@ -24,7 +24,7 @@ function refresh(){
  $('shuffle').setAttribute('aria-pressed',String(config.shuffle))
  $('shuffleHint').hidden=!config.shuffle
  document.querySelectorAll('[data-style]').forEach((b,i)=>b.setAttribute('aria-pressed',!config.shuffle&&i===config.style))
- for(let k of ['master','piano','bass','drums','pedal','cafe','tempo']){
+ for(let k of ['master','piano','bass','drums','pedal','cafe','voice','sara','page','tempo']){
    const el=$(k),v=k==='tempo'?config.tempo||current?.song.bpm||styles[config.style].bpm[0]+5:config[k]
    el.value=v
    el.style.setProperty('--level',100*(v-el.min)/(el.max-el.min)+'%')
@@ -185,6 +185,7 @@ function setRate(){
 document.querySelectorAll('input').forEach(el=>el.oninput=()=>{
  config[el.id]=+el.value
  if(el.id==='cafe'){config.cafeOff=config.cafe===0;syncRoom()}
+ else if(['voice','sara','page'].includes(el.id))room?.update(config)
  else if(el.id==='pedal'){if(engine)engine.pedal=config.pedal}
  else if(el.id==='tempo')setRate()
  else mix?.update()

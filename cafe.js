@@ -40,6 +40,12 @@ function createCafe(ctx,dest,takes){
  low.frequency.value=6800;low.Q.value=.4
  bus.gain.value=0
  bus.connect(high).connect(low).connect(dest)
+ const channels={}
+ for(const key of Object.keys(takes)){
+   const node=channels[key]=ctx.createGain()
+   node.gain.value=0
+   node.connect(bus)
+ }
  const draws=Object.fromEntries(Object.entries(takes).map(([k,list])=>[k,shuffled(list)]))
  // Two or three different dish takes between page turns.
  let dishesLeft=1+Math.floor(Math.random()*2)
@@ -57,10 +63,10 @@ function createCafe(ctx,dest,takes){
    const span=voice?pick(9,buffer.duration):buffer.duration
    const offset=voice?pick(0,buffer.duration-span):0
    const end=at+span,fade=voice?.32:.009
-   const level=trim*(group==="page"?.5:1)*(voice?pick(.94,1.03):pick(.74,1.08))
+   const level=trim*(voice?pick(.94,1.03):pick(.74,1.08))
    g.gain.setValueAtTime(0,at).linearRampToValueAtTime(level,at+fade)
      .setValueAtTime(level,end-(voice?fade:.09)).linearRampToValueAtTime(0,end)
-   s.connect(g).connect(p).connect(bus)
+   s.connect(g).connect(p).connect(channels[group])
    active.add(s)
    s.onended=()=>{active.delete(s);s.disconnect();g.disconnect();p.disconnect()}
    s.start(at,offset);s.stop(end)
@@ -75,6 +81,10 @@ function createCafe(ctx,dest,takes){
  }
  function update(settings){
    const now=ctx.currentTime,on=!settings.cafeOff&&settings.cafe>0
+   for(const [key,node] of Object.entries(channels)){
+     const gain=(settings[key]??(key==='page'?40:80))/80
+     node.gain.setTargetAtTime(gain,now,.018)
+   }
    if(on&&!enabled){voiceAt=now+.07;effectAt=now+pick(3,8)}
    bus.gain.setTargetAtTime(on?settings.cafe/100:0,now,on?.15:.025)
    if(!on&&enabled)for(const s of active)s.stop(now+.11)
