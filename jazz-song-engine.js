@@ -2739,10 +2739,10 @@ class SongEngine {
     if(o.detune===undefined)rand(-2.5,2.5)
     src.detune.value=0;
 
-    /* three virtual velocity layers: soft notes bloom darker and slower,
-       hard notes open the top end, like a real multisample */
+    // Real velocity recordings provide most of the tonal change.
     const layer = clamp(vel, 0.04, 1.1);
-    const peak = buffer.trim * Math.max(0.0003, (o.gain === undefined ? def.gain : o.gain) * this.samples.trimFor(resolved) * Math.max(0.02, vel));
+    const level=resolved==='pianoNatural'?.51*Math.pow(vel/.51,.79):vel
+    const peak = buffer.trim * Math.max(0.0003, (o.gain === undefined ? def.gain : o.gain) * this.samples.trimFor(resolved) * Math.max(0.02, level));
     const attack = (o.attack === undefined ? def.attack : o.attack) * (1.35 - 0.35 * Math.min(1, layer));
     const release = o.release === undefined ? def.release : o.release;
     const end = time + Math.max(dur, 0.12) + release;
@@ -2763,7 +2763,7 @@ class SongEngine {
     if (def.velCut && o.velTone !== false) {
       const lp = ac.createBiquadFilter();
       lp.type = 'lowpass';
-      lp.frequency.value = clamp(def.velCut * (0.55 + 0.95 * Math.min(1, layer)), 420, 12000);
+      lp.frequency.value = clamp(def.velCut * (0.75 + 1.1 * Math.min(1, layer)), 420, 16000);
       lp.Q.value = 0.22;
       node.connect(lp);
       node = lp;
@@ -2794,6 +2794,27 @@ class SongEngine {
   }
 
 
+
+  // Phrase direction follows form, with a breath after each four-bar line.
+  _touch(part){
+    const step=this.songStep-1, beat=step%16,bar=Math.floor(step/16)
+    const sec=this.cur.sec, local=bar-sec.start
+    const phase=(local+beat/16)%4
+    const apex=(this.song.seed%3)*.22+2.32
+    const rising=phase<apex?phase/apex:(4-phase)/(4-apex)
+    const swell=.59+.64*Math.sin(1.57*rising)**2
+    const section=({intro:.82,a:.98,b:1.06,solo:1.08,break:.78,a2:1.06,outro:.79})[sec.kind]||1
+    const response=Math.floor(local/4)%2 ? .93 : 1.03
+    const contour=swell*section*response
+    const pulse=beat===0?1.09:beat===8?1.03:beat%4===0?.94:.84
+    if(part==='bass')return (.16+.84*contour)*pulse
+    if(part==='drum')return (.16+.84*contour)*(beat===4||beat===12?1.13:beat%4?.8:.96)
+    if(part==='comp')return (.13+.87*contour)*(beat===0?1.04:.92)
+    const notes=this.melodyEvents,idx=notes.findIndex(e=>e.step===beat)
+    const top=notes.length>1&&idx>=0&&notes[idx].midi===Math.max(...notes.map(e=>e.midi))
+    const accent=top?1.14:idx===0?1.04:idx===notes.length-1?.83:beat%4?.86:.99
+    return contour*accent
+  }
   _keys(notes,t,d,v){
     const staccato=this.song.mood.latin||this.song.bpm>110
     const remaining=(16-((this.songStep-1)%16))*this.stepDur
@@ -2803,18 +2824,22 @@ class SongEngine {
       if(voice && Math.abs(voice.midi-n)<=1 && notes.length>2)return
       const common=this.cur.nextChordPcs.includes(mod12(n))
       const length=staccato?d:Math.min(d+this.stepDur*2.7,remaining+(common?.19:0))
-      this._sample('pianoNatural',n,t+delay,length,v*(voice?.54:.67),this.keysTone,
+      // Bring out the top note without doubling a simultaneous lead.
+      const weight=i===notes.length-1?(voice?.85:1.17):i===0?.99:.74
+      const touch=v*(voice?.52:.69)*weight*this._touch('comp')
+      this._sample('pianoNatural',n,t+delay,length,Math.min(.71,touch),this.keysTone,
         {release:staccato?.77:common?1.95:1.18})
     })
   }
   _lead(n,t,d,v){
-    const strength=Math.min(.86,.85*Math.pow(v,.69)+.055)
+    const strength=Math.min(.92,1.04*Math.pow(v,.90)*this._touch('lead'))
     this._sample('pianoNatural',n,t,d+.06,strength,this.keysTone,
       {release:this.song.bpm>110?.78:d<.38?.91:1.65})
   }
-  _bass(n,t,d,v){if(!this.song.mood.solo)this._sample('ubass',n,t,d,v,this.bassTone,{pan:-.055})}
+  _bass(n,t,d,v){if(!this.song.mood.solo)this._sample('ubass',n,t,d,Math.min(.95,v*this._touch('bass')*.89),this.bassTone,{pan:-.055})}
   hit(i,t,v,g,pan=0,fade){
     if(this.song.mood.solo)return
+    v*=this._touch('drum')
     this._drumSample('d'+i+(i<11&&v>rand(.21,.42)?'m':'s'),t,v,{gain:g,pan,fade,tail:fade?.15:0,rate:rand(.983,1.017)})
   }
   _kick(t,v){this.hit(0,t,v,.39)}
@@ -3005,5 +3030,6 @@ return {
 
 }};
 });
+
 
 

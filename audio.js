@@ -1,7 +1,7 @@
 async function loadBank(ctx,progress){
  let done=0
  const data={},roots={b:[],p:[]}
- for(let index=0;index<10;index++){
+ for(let index=0;index<14;index++){
  const pack=await new Promise((resolve,reject)=>{
    window.receiveBank=value=>{script.remove();resolve(value)}
    let script=document.createElement('script')
@@ -44,7 +44,7 @@ async function loadBank(ctx,progress){
        }
        b.trim=type==='p'?Math.min(.59/peak,.103/rms):
          type==='b'?Math.min(.55/peak,.125/rms):.38/peak
-       data[id]=b
+       b.rms=rms; b.peak=peak; data[id]=b
        if(type!=='d'){
          let n=+id.slice(1).split('-')[0]
          if(!roots[type].includes(n))roots[type].push(n)
@@ -55,8 +55,21 @@ async function loadBank(ctx,progress){
  }
  await Promise.all(Array.from({length:4},decode))
  }
- if(done!==112)throw Error("音源パックが不完全です")
+ if(done!==152)throw Error("音源パックが不完全です")
  for(let a of Object.values(roots))a.sort((x,y)=>x-y)
+
+ // A shared reference for each key keeps the natural energy of soft and
+ // bright takes. Limit outliers without matching each attack to a fixed peak.
+ const velocities=[2,4,7,10,13]
+ for(const root of roots.p){
+   const row=velocities.map(v=>data['p'+root+'-'+v])
+   const ref=row[2]
+   for(const b of row){
+     const ratio=Math.max(.08,b.rms/ref.rms)
+     const delta=Math.max(.57,Math.min(1.34,ratio**.5))
+     b.trim=Math.min(.76/b.peak,.107*delta/b.rms)
+   }
+ }
  return {ready:Promise.resolve(),isReady:()=>true,trimFor:()=>1,
  bytes:Object.values(data).reduce((s,b)=>s+b.length*b.numberOfChannels*4,0),
  drum:n=>data[n],drumVariant:n=>({buffer:data[n]}),
@@ -65,7 +78,7 @@ async function loadBank(ctx,progress){
    const root=roots[k].reduce((a,b)=>Math.abs(a-midi)<=Math.abs(b-midi)?a:b)
    const get=i=>data[k+root+'-'+i]
    if(bass)return {root,name:'ubass',buffer:get(1),takes:[get(1),get(2)]}
-   return {root,name:'pianoNatural',buffer:get(7),layers:[4,7,10].map((v,i)=>({min:.08+i*.23,max:.31+i*.23,buffer:get(v)}))}
+   return {root,name:'pianoNatural',buffer:get(7),layers:velocities.map((v,i)=>({min:.05+i*.17,max:.22+i*.17,buffer:get(v)}))}
  }}
 }
 function mixer(ctx,settings){
@@ -80,6 +93,13 @@ function mixer(ctx,settings){
  for(let k of ['piano','bass','drums']){
    buses[k]=ctx.createGain()
    buses[k].connect(master)
+ }
+ // Very quiet, finite room reflections. No feedback or generated noise.
+ for(const [ms,pan,amp] of [[17,-.63,.056],[27,.71,.046],[41,-.25,.033],[62,.31,.022]]){
+   const delay=ctx.createDelay(.1),side=ctx.createStereoPanner(),level=ctx.createGain(),tone=ctx.createBiquadFilter()
+   delay.delayTime.value=ms/1000;side.pan.value=pan;level.gain.value=amp
+   tone.frequency.value=4800;tone.Q.value=.25
+   buses.piano.connect(delay).connect(tone).connect(side).connect(level).connect(master)
  }
  function update(first=false){
    for(const [key,node] of Object.entries({...buses,master})){

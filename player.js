@@ -73,7 +73,7 @@ async function toggle(){
  await ctx.resume()
  if(!engine){
    $('status').textContent='音源を展開中…'
-   bank=await loadBank(ctx,n=>$('status').textContent='音源を準備中　'+n+' / 112')
+   bank=await loadBank(ctx,n=>$('status').textContent='音源を準備中　'+n+' / 152')
    mix=mixer(ctx,config)
    engine=makeEngine(ctx,bank,mix.buses)
    await engine.loadSamples()
