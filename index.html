@@ -32,7 +32,9 @@
 <label for="master"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zm14 0q3 3 0 6m3-9q5 6 0 12"/></svg></label>
 <input id="master" aria-label="全体音量" type="range" min="0" max="100"><output id="masterVal"></output></div>
 <div id="status" role="status"></div></div></section>
-<section class="choices"><h2>ジャンル <small>STYLE</small></h2><div id="genres"></div></section>
+<section class="choices"><h2>ジャンル <small>STYLE</small>
+<button id="shuffle" aria-pressed="false" title="全8ジャンルを重複なしでシャッフル再生"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 5-3h2m-3-3 3 3-3 3"/></svg>完全ランダム</button>
+</h2><p id="shuffleHint" hidden>全8ジャンルをひと巡りするごとに、順番をシャッフルします。</p><div id="genres"></div></section>
 <section class="room">
 <div><h2>カフェの雑音モード</h2><span>ふたりの話し声・スプーンやフォークが皿をこする音</span></div>
 <div class="strip"><button id="cafeOff" aria-pressed="false" aria-label="カフェの雑音モード"><i></i><span id="roomState">オフ</span></button>

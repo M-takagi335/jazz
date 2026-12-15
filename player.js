@@ -1,10 +1,28 @@
 const $=id=>document.getElementById(id)
-const config={style:0,master:82,piano:89,bass:70,drums:66,cafe:32,cafeOff:true,pedal:70,tempo:0}
+const config={style:0,shuffle:false,master:82,piano:89,bass:70,drums:66,cafe:32,cafeOff:true,pedal:70,tempo:0}
 try{Object.assign(config,JSON.parse(localStorage.getItem('nocturne-1')))}catch{}
 let room,ctx,engine,mix,bank,playing=false,current,queue=[],timer,loading=false
+let bag=[],lastStyle=null
+if(config.shuffle)config.tempo=0
+function drawStyle(){
+ if(!bag.length){
+   bag=labels.map((_,i)=>i)
+   for(let i=bag.length-1;i>0;i--){
+     const j=Math.floor(Math.random()*(i+1))
+     ;[bag[i],bag[j]]=[bag[j],bag[i]]
+   }
+   if(bag.at(-1)===lastStyle){
+     const j=Math.floor(Math.random()*(bag.length-1))
+     ;[bag[j],bag[bag.length-1]]=[bag.at(-1),bag[j]]
+   }
+ }
+ return bag.pop()
+}
 function persist(){try{localStorage.setItem('nocturne-1',JSON.stringify(config))}catch{}}
 function refresh(){
- document.querySelectorAll('[data-style]').forEach((b,i)=>b.setAttribute('aria-pressed',i===config.style))
+ $('shuffle').setAttribute('aria-pressed',String(config.shuffle))
+ $('shuffleHint').hidden=!config.shuffle
+ document.querySelectorAll('[data-style]').forEach((b,i)=>b.setAttribute('aria-pressed',!config.shuffle&&i===config.style))
  for(let k of ['master','piano','bass','drums','pedal','cafe','tempo']){
    const el=$(k),v=k==='tempo'?config.tempo||current?.song.bpm||styles[config.style].bpm[0]+5:config[k]
    el.value=v
@@ -15,7 +33,7 @@ function refresh(){
  $('roomState').textContent=config.cafeOff?'オフ':'オン'
  $('quickState').textContent=$('roomState').textContent
  $('quickCafe').setAttribute('aria-pressed',String(!config.cafeOff))
- $('genre').textContent=labels[config.style]
+ $('genre').textContent=current?labels[current.style]:config.shuffle?'完全ランダム':labels[config.style]
  $('bpm').textContent=$('tempo').value
  $('play').setAttribute('aria-label',playing?'一時停止':'再生')
  $('play').classList.toggle('active',playing)
@@ -26,18 +44,24 @@ function refresh(){
 }
 function show(item){
  current=item
+ if(config.shuffle&&config.tempo){config.tempo=0;persist()}
  const s=item.song
  $('title').textContent=s.title
  $('key').textContent=JazzSong.utils.noteName(s.root)+' '+({major:'Maj',minor:'Min',dorian:'Dor'}[s.scale]||s.scale)
  $('number').textContent=s.seedString.toUpperCase().padStart(7,'0')
- if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:labels[config.style],album:'Nocturne'})
+ if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:labels[item.style],album:'Nocturne'})
  refresh()
 }
-function compose(at){
- engine._newSong(undefined,String(config.style),at)
+function compose(at,previousBpm=config.tempo||current?.song.bpm){
+ const style=config.shuffle?drawStyle():config.style
+ lastStyle=style
+ engine._newSong(undefined,String(style),at)
  const s=engine.song
- engine.baseStepDur=15/(config.tempo||s.bpm)
- const item={song:s,at}
+ if(config.shuffle&&s.bpm===previousBpm){
+   s.bpm+=s.bpm<styles[style].bpm[1]?1:-1
+ }
+ engine.baseStepDur=15/(config.shuffle?s.bpm:config.tempo||s.bpm)
+ const item={song:s,at,style}
  if(!current)show(item)
  else queue.push(item)
 }
@@ -113,6 +137,7 @@ async function toggle(){
 }
 function next(){
  if(!engine)return
+ if(config.shuffle&&queue.length)bag.push(queue[0].style)
  const now=ctx.currentTime
  const old=mix
  old.master.gain.cancelScheduledValues(now)
@@ -121,14 +146,30 @@ function next(){
  mix=mixer(ctx,config)
  room?.route(mix.master)
  Object.assign(engine,{bassTone:mix.buses.bass,drumBus:mix.buses.drums,keysTone:mix.buses.piano,melTone:mix.buses.piano,arpTone:mix.buses.piano})
+ const previousBpm=config.tempo||current?.song.bpm
  queue=[];current=null
- compose(now+.17)
+ compose(now+.17,previousBpm)
  clock();tick()
+}
+$('shuffle').onclick=()=>{
+ if(config.shuffle){
+   config.style=current?.style??config.style
+   config.shuffle=false
+   if(queue.length)next()
+ }else{
+   bag=[]
+   lastStyle=current?.style??null
+   config.shuffle=true
+   config.tempo=0
+   next()
+   if(!playing&&!loading)toggle()
+ }
+ persist();refresh()
 }
 labels.forEach((label,i)=>{
  const b=document.createElement('button')
  b.dataset.style=i;b.textContent=label
- b.onclick=()=>{if(config.style===i)return;config.style=i;config.tempo=0;persist();next();refresh()}
+ b.onclick=()=>{if(!config.shuffle&&config.style===i)return;config.shuffle=false;config.style=i;config.tempo=0;persist();next();refresh()}
  $('genres').append(b)
 })
 for(const [id,name] of [['piano','グランドピアノ'],['bass','ウッドベース'],['drums','ドラム']]){
@@ -136,7 +177,7 @@ for(const [id,name] of [['piano','グランドピアノ'],['bass','ウッドベ�
  $(id+'Off').onclick=()=>{config[id+'Off']=!config[id+'Off'];mix?.update();persist();refresh()}
 }
 function setRate(){
- if(engine)engine.baseStepDur=15/(config.tempo||engine.song.bpm)
+ if(engine&&!(config.shuffle&&queue.length))engine.baseStepDur=15/(config.tempo||engine.song.bpm)
 }
 document.querySelectorAll('input').forEach(el=>el.oninput=()=>{
  config[el.id]=+el.value
