@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141312">
+<title>Nocturne — ジャズラジオ</title><link rel="stylesheet" href="style.css"></head>
+<body><header><div class="brand"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><path d="M9 21V15M15 27V9M21 24V12M27 20V16"/></svg>Nocturne</div><span>JAZZ RADIO</span>
+<button id="export" disabled><svg viewBox="0 0 24 24"><path d="M12 3V15m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>試聴用 WAV <small>30秒</small></button></header>
+<main>
+<section class="stage">
+<div class="cover"><svg viewBox="0 0 400 400" role="img" aria-label="夕日とグランドピアノのジャケット">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#753328"/><stop offset="1" stop-color="#f19c57"/></linearGradient>
+<pattern id="keys" width="49" height="50" patternUnits="userSpaceOnUse"><path fill="#ffdfaa" d="M0 0h6v50H0zm7 0h6v50H7zm7 0h6v50h-6zm7 0h6v50h-6zm7 0h6v50h-6zm7 0h6v50h-6zm7 0h6v50h-6z"/><path stroke="#17161a" stroke-width="4" d="M6 0v31M13 0v31M27 0v31M34 0v31M41 0v31"/></pattern>
+<filter id="grain"><feTurbulence baseFrequency=".62" numOctaves="3" stitchTiles="stitch"/></filter></defs>
+<path fill="url(#sky)" d="M0 0h400v400H0z"/><circle cx="259" cy="143" r="99" fill="#ffca78"/>
+<path fill="#b44e2f" d="M0 126Q110 113 229 171T400 147V400H0"/>
+<path fill="#823128" d="M0 229Q125 217 238 178T400 154V400H0"/>
+<path fill="#49242a" d="M0 248Q190 165 400 224V400H0"/>
+<path fill="#1b191c" d="M0 0h26v400H0zM110 0h8v400h-8zM369 0h12v400h-12zM0 256h400v9H0z"/>
+<path fill="#151419" d="M-10 51L347 203L0 186Z"/><path stroke="#f8b362" stroke-width="2" d="M0 50L347 201"/><path stroke="#19161a" stroke-width="5" d="M258 193l-25 76"/>
+<path fill="#151419" d="M-10 194Q75 202 121 235C178 265 366 208 353 282L0 403Z"/>
+<path fill="#0f1116" d="M0 373l355-98v22L37 414H0zm325-74h11l-6 101h-6z"/>
+<path stroke="#e4a457" stroke-width="2" d="M0 337l346-76"/>
+<g transform="matrix(1 -.244 .34 .59 0 345)"><path fill="url(#keys)" d="M0 0H333V50H0Z"/></g>
+<path fill="#1d171a" d="M0 389l355-94v13L68 400H0Z"/><path filter="url(#grain)" opacity=".19" d="M0 0H400V400H0Z"/>
+<text x="39" y="44" fill="#ffdfae" font-size="11" letter-spacing="4" font-family="Georgia">NOCTURNE</text>
+</svg></div>
+<div class="track"><div class="eyebrow"><i></i><span id="mode"></span><span id="genre"></span></div>
+<h1 id="title">Café Session</h1>
+<div class="info"><b id="bpm">82</b> BPM <em></em> KEY <b id="key">—</b><em></em><b id="elapsed">00:00</b></div>
+<div class="transport">
+<button id="play"><svg viewBox="0 0 24 24"><path class="tri" d="M7 3l14 9L7 21Z"/><path class="bars" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg></button>
+<button id="next" aria-label="次の曲" title="次の曲"><svg viewBox="0 0 24 24"><path d="M4 4l12 8-12 8zM17 4h3v16h-3z"/></svg></button>
+<label for="master"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zm14 0q3 3 0 6m3-9q5 6 0 12"/></svg></label>
+<input id="master" aria-label="全体音量" type="range" min="0" max="100"><output id="masterVal"></output></div>
+<div id="status" role="status"></div></div></section>
+<section class="choices"><h2>ジャンル <small>STYLE</small></h2><div id="genres"></div></section>
+<section class="bottom"><div><h2>ミキサー <small>MIXER</small></h2><div id="channels"></div></div>
+<div><h2>テンポ <small>TEMPO</small><button id="auto">自動に戻す</button></h2><div class="speed"><output id="tempoVal"></output> BPM</div><input id="tempo" type="range" min="50" max="160" aria-label="テンポ"><div class="ends">50<span>160</span></div></div></section>
+</main><footer><a href="licenses.html">音源・ライセンス</a><span>SESSION &nbsp; <b id="number">—</b></span></footer>
+<script src="jazz-song-engine.js"></script><script src="music.js"></script><script src="audio.js"></script><script src="player.js"></script></body></html>

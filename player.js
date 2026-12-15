@@ -1,0 +1,145 @@
+const $=id=>document.getElementById(id)
+const config={style:0,master:82,piano:89,bass:70,drums:66,tempo:0}
+try{Object.assign(config,JSON.parse(localStorage.getItem('nocturne-1')))}catch{}
+let ctx,engine,mix,bank,playing=false,current,queue=[],timer,loading=false
+function persist(){try{localStorage.setItem('nocturne-1',JSON.stringify(config))}catch{}}
+function refresh(){
+ document.querySelectorAll('[data-style]').forEach((b,i)=>b.setAttribute('aria-pressed',i===config.style))
+ for(let k of ['master','piano','bass','drums','tempo']){
+   const el=$(k),v=k==='tempo'?config.tempo||current?.song.bpm||styles[config.style].bpm[0]+5:config[k]
+   el.value=v
+   el.style.setProperty('--level',100*(v-el.min)/(el.max-el.min)+'%')
+   $(k+'Val').textContent=v+(k==='tempo'?'':'%')
+   if($(k+'Off'))$(k+'Off').setAttribute('aria-pressed',String(!config[k+'Off']))
+ }
+ $('genre').textContent=labels[config.style]
+ $('bpm').textContent=$('tempo').value
+ $('play').setAttribute('aria-label',playing?'一時停止':'再生')
+ $('play').classList.toggle('active',playing)
+ $('next').disabled=!current
+ $('export').disabled=!current||$('export').dataset.busy==='1'
+ $('mode').textContent=playing?'演奏中':current?'一時停止':'再生待ち'
+ if('mediaSession'in navigator)navigator.mediaSession.playbackState=playing?'playing':current?'paused':'none'
+}
+function show(item){
+ current=item
+ const s=item.song
+ $('title').textContent=s.title
+ $('key').textContent=JazzSong.utils.noteName(s.root)+' '+({major:'Maj',minor:'Min',dorian:'Dor'}[s.scale]||s.scale)
+ $('number').textContent=s.seedString.toUpperCase().padStart(7,'0')
+ if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:labels[config.style],album:'Nocturne'})
+ refresh()
+}
+function compose(at){
+ engine._newSong(undefined,String(config.style),at)
+ const s=engine.song
+ engine.baseStepDur=15/(config.tempo||s.bpm)
+ const item={song:s,at}
+ if(!current)show(item)
+ else queue.push(item)
+}
+function tick(){
+ if(!playing)return
+ try{
+ const now=ctx.currentTime
+ const ahead=document.hidden?18:1.4
+ if(engine.nextTime<now-.1)engine.nextTime=now+.05
+ while(engine.nextTime<now+ahead){
+   if(engine.songStep>=engine.song.totalBars*16)compose(engine.nextTime+.16)
+   engine.step()
+ }
+ while(queue.length&&queue[0].at<=now)show(queue.shift())
+ clock()
+ }catch(e){fail(e)}
+}
+function clock(){
+ const sec=Math.max(0,Math.floor(ctx.currentTime-current.at))
+ $('elapsed').textContent=[Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function fail(e){
+ console.error(e)
+ playing=false
+ ctx?.suspend()
+ $('status').textContent='再生エラー　'+e.message
+ refresh()
+}
+async function toggle(){
+ if(loading)return
+ if(playing){playing=false;await ctx.suspend();refresh();return}
+ loading=true
+ $('play').disabled=true
+ try{
+ ctx??=new AudioContext({latencyHint:'playback'})
+ await ctx.resume()
+ if(!engine){
+   $('status').textContent='音源を展開中…'
+   bank=await loadBank(ctx,n=>$('status').textContent='音源を準備中　'+n+' / 112')
+   mix=mixer(ctx,config)
+   engine=makeEngine(ctx,bank,mix.buses)
+   await engine.loadSamples()
+   $('status').textContent=''
+   compose(ctx.currentTime+.15)
+   timer=setInterval(tick,180)
+ }
+ playing=true
+ tick()
+ }catch(e){fail(e)}
+ finally{loading=false;$('play').disabled=false;refresh()}
+}
+function next(){
+ if(!engine)return
+ const now=ctx.currentTime
+ const old=mix
+ old.master.gain.cancelScheduledValues(now)
+ old.master.gain.setTargetAtTime(0,now,.03)
+ for(let src of engine.voices)src.stop(now+.15)
+ mix=mixer(ctx,config)
+ Object.assign(engine,{bassTone:mix.buses.bass,drumBus:mix.buses.drums,keysTone:mix.buses.piano,melTone:mix.buses.piano,arpTone:mix.buses.piano})
+ queue=[];current=null
+ compose(now+.17)
+ clock();tick()
+}
+labels.forEach((label,i)=>{
+ const b=document.createElement('button')
+ b.dataset.style=i;b.textContent=label
+ b.onclick=()=>{if(config.style===i)return;config.style=i;config.tempo=0;persist();next();refresh()}
+ $('genres').append(b)
+})
+for(const [id,name] of [['piano','グランドピアノ'],['bass','ウッドベース'],['drums','ドラム']]){
+ $('channels').insertAdjacentHTML('beforeend','<div class="strip"><button id="'+id+'Off" aria-label="'+name+'のオン・オフ"><i></i>'+name+'</button><input aria-label="'+name+'の音量" id="'+id+'" type="range" min="0" max="100"><output id="'+id+'Val"></output></div>')
+ $(id+'Off').onclick=()=>{config[id+'Off']=!config[id+'Off'];mix?.update();persist();refresh()}
+}
+function setRate(){
+ if(engine)engine.baseStepDur=15/(config.tempo||engine.song.bpm)
+}
+document.querySelectorAll('input').forEach(el=>el.oninput=()=>{
+ config[el.id]=+el.value
+ if(el.id==='tempo')setRate()
+ else mix?.update()
+ persist();refresh()
+})
+$('auto').onclick=()=>{config.tempo=0;setRate();persist();refresh()}
+$('play').onclick=toggle
+$('next').onclick=next
+$('export').onclick=async()=>{
+ const el=$('export'),s=current.song
+ el.dataset.busy='1';el.disabled=true
+ $('status').textContent='冒頭30秒を書き出し中…'
+ try{
+ const buffer=await preview(bank,{...config},s)
+ const a=document.createElement('a')
+ a.download=s.title+' - '+s.seedString+'.wav'
+ a.href=URL.createObjectURL(wav(buffer));a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ $('status').textContent=''
+ }catch(e){$('status').textContent=e.message}
+ finally{el.dataset.busy='0';refresh()}
+}
+document.addEventListener('visibilitychange',()=>{if(playing&&ctx.state==='interrupted')ctx.resume();tick()})
+if('mediaSession'in navigator){
+ for(let [k,f] of Object.entries({play:()=>!playing&&toggle(),pause:()=>playing&&toggle(),nexttrack:next}))
+ try{navigator.mediaSession.setActionHandler(k,f)}catch{}
+}
+refresh()
+if(location.protocol==='https:'&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
+
