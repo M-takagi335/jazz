@@ -2,7 +2,8 @@
 <html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#141312">
 <title>Nocturne — ジャズラジオ</title><link rel="stylesheet" href="style.css"></head>
 <body><header><div class="brand"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/><path d="M9 21V15M15 27V9M21 24V12M27 20V16"/></svg>Nocturne</div><span>JAZZ RADIO</span>
-<button id="export" disabled><svg viewBox="0 0 24 24"><path d="M12 3V15m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>試聴用 WAV <small>30秒</small></button></header>
+<button id="quickCafe" aria-pressed="false" aria-label="カフェの雑音モードを切り替え"><i></i>カフェ音 <span id="quickState">オフ</span></button>
+<button id="export" title="試聴用 WAV 30秒" aria-label="試聴用 WAV 30秒" disabled><svg viewBox="0 0 24 24"><path d="M12 3V15m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>試聴用 WAV <small>30秒</small></button></header>
 <main>
 <section class="stage">
 <div class="cover"><svg viewBox="0 0 400 400" role="img" aria-label="夕日とグランドピアノのジャケット">

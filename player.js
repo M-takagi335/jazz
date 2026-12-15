@@ -13,6 +13,8 @@ function refresh(){
    if($(k+'Off'))$(k+'Off').setAttribute('aria-pressed',String(!config[k+'Off']))
  }
  $('roomState').textContent=config.cafeOff?'オフ':'オン'
+ $('quickState').textContent=$('roomState').textContent
+ $('quickCafe').setAttribute('aria-pressed',String(!config.cafeOff))
  $('genre').textContent=labels[config.style]
  $('bpm').textContent=$('tempo').value
  $('play').setAttribute('aria-label',playing?'一時停止':'再生')
@@ -79,7 +81,7 @@ async function syncRoom(){
    $('status').textContent='カフェ音の読み込み失敗　'+err.message
  }
 }
-$('cafeOff').onclick=()=>{
+$('quickCafe').onclick=$('cafeOff').onclick=()=>{
  config.cafeOff=!config.cafeOff
  if(!config.cafeOff&&!config.cafe)config.cafe=32
  persist();refresh();syncRoom()
@@ -167,5 +169,7 @@ if('mediaSession'in navigator){
  try{navigator.mediaSession.setActionHandler(k,f)}catch{}
 }
 refresh()
-if(location.protocol==='https:'&&'serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
+if(location.protocol==='https:'&&'serviceWorker'in navigator){
+ navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(console.warn)
+}
 

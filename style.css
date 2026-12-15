@@ -8,3 +8,9 @@
 #cafeOff{min-width:78px;border-radius:24px;padding:8px 12px;border:1px solid #685139;color:var(--gold)}
 #cafeOff[aria-pressed=false]{opacity:1;color:var(--dim);border-color:var(--line)}
 @media(max-width:760px){.room{display:grid;grid-template-columns:1fr}.room .strip{width:100%}}
+
+#quickCafe{margin-left:auto;border:1px solid #685139;border-radius:24px;padding:8px 13px;font-size:13px;gap:7px;white-space:nowrap}
+#quickCafe[aria-pressed=true]{background:#392b20;color:var(--gold);border-color:#cca16f}
+#quickCafe[aria-pressed=false] i{background:#83796d}
+#export{margin-left:0}
+@media(max-width:760px){header{gap:10px}#export{font-size:0;gap:0;padding:8px}#export small{display:none}#quickCafe{font-size:12px;padding:9px;gap:5px}}
