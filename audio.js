@@ -1,7 +1,7 @@
 async function loadBank(ctx,progress){
  let done=0
  const data={},roots={b:[],p:[]}
- for(let index=0;index<8;index++){
+ for(let index=0;index<10;index++){
  const pack=await new Promise((resolve,reject)=>{
    window.receiveBank=value=>{script.remove();resolve(value)}
    let script=document.createElement('script')
@@ -15,16 +15,26 @@ async function loadBank(ctx,progress){
    while(list.length){
      const f=list.pop(),type=f[0],id=f.split('.')[0]
      try{
-       const bytes=Uint8Array.from(atob(pack[f]),c=>c.charCodeAt(0))
+       const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(pack[f]):Uint8Array.from(atob(pack[f]),c=>c.charCodeAt(0))
        delete pack[f]
        const raw=await ctx.decodeAudioData(bytes.buffer)
        const a=raw.getChannelData(0),rate=raw.sampleRate
        let peak=0,start=0
-       for(let j=0;j<a.length;j++)peak=Math.max(peak,Math.abs(a[j]))
+       
+       // Calibrate both channels. A soft left mic must never overdrive the right.
+       let energy=0
+       for(let c=0;c<raw.numberOfChannels;c++){
+         const channel=raw.getChannelData(c)
+         for(let j=0;j<channel.length;j++){
+           peak=Math.max(peak,Math.abs(channel[j]))
+           if(j<rate*.4)energy+=channel[j]*channel[j]
+         }
+       }
+       const rms=Math.sqrt(energy/(raw.numberOfChannels*rate*.4))
        if(!peak)throw Error('無音')
-       while(Math.abs(a[start])<peak*.018&&start<rate*.18)start++
+       while(Math.abs(a[start])<peak*.008&&start<rate*.18)start++
        start=Math.max(0,start-Math.round(rate*.004))
-       const size=Math.min(a.length-start,rate*(type==='p'?6:4))
+       const size=Math.min(a.length-start,rate*(type==='p'?7.5:4))
        const b=ctx.createBuffer(raw.numberOfChannels,size,rate)
        for(let c=0;c<b.numberOfChannels;c++){
          const x=b.getChannelData(c)
@@ -32,7 +42,8 @@ async function loadBank(ctx,progress){
          for(let j=0;j<Math.min(size,rate*.08);j++)x[size-1-j]*=j/(rate*.08)
          for(let j=0;j<30;j++)x[j]*=j/30
        }
-       b.trim=(type==='b'?.59:type==='p'?.46:.43)/peak
+       b.trim=type==='p'?Math.min(.59/peak,.103/rms):
+         type==='b'?Math.min(.55/peak,.125/rms):.38/peak
        data[id]=b
        if(type!=='d'){
          let n=+id.slice(1).split('-')[0]
@@ -54,7 +65,7 @@ async function loadBank(ctx,progress){
    const root=roots[k].reduce((a,b)=>Math.abs(a-midi)<=Math.abs(b-midi)?a:b)
    const get=i=>data[k+root+'-'+i]
    if(bass)return {root,name:'ubass',buffer:get(1),takes:[get(1),get(2)]}
-   return {root,name:'pianoNatural',buffer:get(7),layers:[4,7,10].map((v,i)=>({min:.11+i*.28,max:.39+i*.28,buffer:get(v)}))}
+   return {root,name:'pianoNatural',buffer:get(7),layers:[4,7,10].map((v,i)=>({min:.08+i*.23,max:.31+i*.23,buffer:get(v)}))}
  }}
 }
 function mixer(ctx,settings){
@@ -72,7 +83,7 @@ function mixer(ctx,settings){
  }
  function update(first=false){
    for(const [key,node] of Object.entries({...buses,master})){
-     const value=settings[key+'Off']?0:settings[key]/100*(key==='master'?1.12:1)
+     const value=settings[key+'Off']?0:settings[key]/100*(key==='master'?2.05:1)
      if(first)node.gain.value=value
      else node.gain.setTargetAtTime(value,ctx.currentTime,.025)
    }
@@ -104,4 +115,5 @@ function wav(buffer){
  }
  return new Blob([bytes],{type:'audio/wav'})
 }
+
 

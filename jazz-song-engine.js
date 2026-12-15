@@ -961,6 +961,27 @@ function planHarmony(sections, totalBars, prog, mood) {
       chords[sec.start + i] = [deg, type];
     }
   }
+
+  // Give the bridge a destination, then bring the opening harmony back.
+  const minor=scale==='minor'||scale==='dorian'
+  const bridge=minor?[[5,'m9'],[10,'dom13'],[3,'maj9'],[8,'maj9']]:
+    [[7,'m9'],[0,'dom13'],[5,'maj9'],[5,'m6']]
+  const head=sections.find(x=>x.kind==='a')
+  for(const part of sections){
+    const span=part.end-part.start
+    if(part.kind==='b' && span>=6){
+      bridge.forEach((ch,i)=>chords[part.start+i]=ch.slice())
+      chords[part.end-2]=[2,minor?'m7b5':'m9']
+      chords[part.end-1]=[7,minor?'7b9':'dom13']
+    }
+    if(head&&part.kind==='a2'){
+      for(let i=0;i<Math.min(4,span,head.end-head.start);i++)
+        chords[part.start+i]=chords[head.start+i].slice()
+    }
+  }
+  chords[totalBars-3]=[2,minor?'m7b5':'m9']
+  chords[totalBars-2]=[7,minor?'7b9':'dom13']
+  chords[totalBars-1]=[0,minor?'m6':'6/9']
   return chords;
 }
 
@@ -1663,6 +1684,7 @@ class SongEngine {
 
     this.nextTime=at
     this.songStep=0
+    this.head=new Map()
     this.random=mulberry32(song.seed^0x785442)
     this.onSong?.(song)
   }
@@ -1737,7 +1759,23 @@ class SongEngine {
       const upcoming = song.sections[sec.idx + 1];
       this.isTransitionBar = !!(this.isSectionEnd && upcoming && !song.lofi && sec.energy > 0.3
         && upcoming.energy - sec.energy > 0.1);
+      
+      // Keep a recognisable head. Open up the line in the solo sections.
       this.melodyEvents = this._makeMelody(bar, sec, this.cur);
+      const localBar=bar-sec.start
+      if(sec.kind==='a' && localBar<4 && !this.head.has(localBar))
+        this.head.set(localBar,this.melodyEvents.map(e=>({...e})))
+      if(sec.kind==='a2' && this.head.has(localBar))
+        this.melodyEvents=this.head.get(localBar).map(e=>({...e}))
+      const line=this.melodyEvents.sort((a,b)=>a.step-b.step)
+      for(let i=0;i<line.length;i++){
+        const ev=line[i], space=(line[i+1]?.step??16)-ev.step
+        // Resolve accented notes against the current chord, not tomorrow's.
+        if(ev.step%8===0||ev.dur>=4)ev.midi=snapToChord(ev.midi,this.cur.chordPcs,2)
+        if(ev.midi>84)ev.midi-=12
+        if(ev.midi<60)ev.midi+=12
+        if(space>1)ev.dur=Math.min(space,Math.max(ev.dur,space*(i===line.length-1?.69:.92)))
+      }
       this.arpEvents = this._makeArp(bar, sec, this.cur);
       this.melodySteps = this.melodyEvents.length
         ? new Set(this.melodyEvents.map((e) => e.step))
@@ -2305,6 +2343,14 @@ class SongEngine {
     if (!cur) return;
 
     const sec = cur.sec;
+    if(bar===song.totalBars-1){
+      if(!s){
+        const hold=this.stepDur*15
+        this._keys(cur.voicing,time,hold,.64)
+        this._bass(36+cur.rootPc,time,hold,.48)
+      }
+      return
+    }
     const human = song.human || { timing: 0.006 };
     const dyn = this._phraseDynamics(bar, sec);
     const t = time + (s % 4 === 2 ? this.stepDur * song.swing * 1.85 : 0);
@@ -2515,7 +2561,7 @@ class SongEngine {
         const vel = accent * keysAmt * rand(0.9, 1.03) * dyn *
           (plan.intensity || 1) * (plan.vel || 1) * under;
         const dur = this.stepDur * pat[i][1] * (plan.short ? 0.8 : 1);
-        let notes = mood.jazz && !mood.solo && !song.rootlessVoicings ? cur.voicing.slice(1) : cur.voicing;
+        let notes = mood.jazz && !mood.solo && !song.rootlessVoicings ? cur.voicing.filter(n=>mod12(n)!==cur.rootPc) : cur.voicing;
         /* Rain's long chords get a softer upper-structure answer on later
            hits so the harmony changes colour without changing chord. */
         if (plan.revoice && i > 0 && notes.length > 3) notes = notes.slice(-3);
@@ -2625,7 +2671,7 @@ class SongEngine {
          silent instead of slipping through at the voices' minimum gain. */
       if (melAmt <= 0.001) continue;
       const inst = song.leadBySection[sec.idx] || 'vibes';
-      this._lead(ev.midi, t + rand(0, human.timing * 1.3), this.stepDur * ev.dur, ev.vel * melAmt * aSwell, inst);
+      this._lead(ev.midi, t + rand(0, human.timing * 1.3), this.stepDur * ev.dur, ev.vel * Math.sqrt(melAmt) * aSwell, inst);
     }
 
     /* ---- counter-melody / guitar arpeggio ---- */
@@ -2689,7 +2735,9 @@ class SongEngine {
     src.buffer = buffer;
     src.playbackRate.value = Math.pow(2, (midi - picked.root) / 12);
     /* round-robin variation: each take sits a hair off the last one */
-    src.detune.value = o.detune === undefined ? rand(-2.5, 2.5) : o.detune;
+    // Keep unisons phase-stable; retain the upstream random sequence.
+    if(o.detune===undefined)rand(-2.5,2.5)
+    src.detune.value=0;
 
     /* three virtual velocity layers: soft notes bloom darker and slower,
        hard notes open the top end, like a real multisample */
@@ -2704,6 +2752,10 @@ class SongEngine {
     g.gain.linearRampToValueAtTime(peak, time + attack);
     const hold = Math.max(time + attack + 0.01, end - release);
     g.gain.setValueAtTime(peak, hold);
+    if(resolved==='pianoNatural'){
+      g.gain.exponentialRampToValueAtTime(peak*.45,hold+release*.25)
+      g.gain.exponentialRampToValueAtTime(peak*.08,hold+release*.59)
+    }
     g.gain.exponentialRampToValueAtTime(0.0001, end);
     src.connect(g);
 
@@ -2742,14 +2794,30 @@ class SongEngine {
   }
 
 
-  _keys(notes,t,d,v){notes.forEach((n,i)=>this._sample('pianoNatural',n,t+i*rand(.006,.015),d,v*.75,this.keysTone))}
-  _lead(n,t,d,v){this._sample('pianoNatural',n,t,d+.11,v*1.15,this.keysTone)}
+  _keys(notes,t,d,v){
+    const staccato=this.song.mood.latin||this.song.bpm>110
+    const remaining=(16-((this.songStep-1)%16))*this.stepDur
+    const voice=this.melodyEvents.find(e=>e.step===(this.songStep-1)%16)
+    notes.forEach((n,i)=>{
+      const delay=i*rand(.007,.016)
+      if(voice && Math.abs(voice.midi-n)<=1 && notes.length>2)return
+      const common=this.cur.nextChordPcs.includes(mod12(n))
+      const length=staccato?d:Math.min(d+this.stepDur*2.7,remaining+(common?.19:0))
+      this._sample('pianoNatural',n,t+delay,length,v*(voice?.54:.67),this.keysTone,
+        {release:staccato?.77:common?1.95:1.18})
+    })
+  }
+  _lead(n,t,d,v){
+    const strength=Math.min(.86,.85*Math.pow(v,.69)+.055)
+    this._sample('pianoNatural',n,t,d+.06,strength,this.keysTone,
+      {release:this.song.bpm>110?.78:d<.38?.91:1.65})
+  }
   _bass(n,t,d,v){if(!this.song.mood.solo)this._sample('ubass',n,t,d,v,this.bassTone,{pan:-.055})}
   hit(i,t,v,g,pan=0,fade){
     if(this.song.mood.solo)return
     this._drumSample('d'+i+(i<11&&v>rand(.21,.42)?'m':'s'),t,v,{gain:g,pan,fade,tail:fade?.15:0,rate:rand(.983,1.017)})
   }
-  _kick(t,v){this.hit(0,t,v,.52)}
+  _kick(t,v){this.hit(0,t,v,.39)}
   _snare(t,v){this.hit(this.song.mood.latin?3:1,t,v,.48,-.12)}
   _ghost(t,v){this.hit(1,t,v,.25)}
   _hat(t,v,o){this.hit(o?5:4,t,v,.39,-.22)}
@@ -2758,7 +2826,7 @@ class SongEngine {
   _tom(t,v,h){this.hit(h?7:8,t,v,.4)}
   _rim(t,v){this.hit(3,t,v,.45)}
   _crash(t,v){this.hit(chance(.5)?9:10,t,v,.26,.2)}
-  _brush(t,v,a,s){if(a)this.hit(2,t,v,.43,-.12);else this.hit(s?11:12,t,v,.32,.08,this.stepDur*(s?5:3))}
+  _brush(t,v,a,s){if(a)this.hit(2,t,v,.32,-.12);else this.hit(s?11:12,t,v,.32,.08,this.stepDur*(s?5:3))}
   _drumSample(name, time, vel, opts) {
     const o = opts || {};
     let actual = name;
@@ -2937,4 +3005,5 @@ return {
 
 }};
 });
+
 
