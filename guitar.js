@@ -1,26 +1,29 @@
-// Green Gretsch Anniversary, Black and Green Guitars (CC0).
-async function loadGuitar(ctx,bank,report){
- if(bank.guitar)return
+// Höfner Club and Gretsch Anniversary, Black and Green Guitars (CC0).
+async function loadGuitar(ctx,bank,report,tone='club'){
+ if(bank[tone])return
+ const club=tone==='club',total=club?116:85
  const decoder=new window['flac-decoder'].FLACDecoder(),takes={}
  let count=0
  try{
    await deadline(decoder.ready,12000,'FLAC初期化')
-   for(let i=14;i<=18;i++){
+   for(let i=club?19:14;i<=(club?22:18);i++){
      const pack=await readPack(i)
      for(const [key,value] of Object.entries(pack)){
        const file=await deadline(decoder.decodeFile(unpack(value)),15000,key)
        const x=file.channelData[0],len=Math.min(13230,x.length)
-       let energy=0
+       let energy=0,peak=0
        for(let j=0;j<len;j++)energy+=x[j]*x[j]
        if(!(energy>0)||file.errors?.length)throw Error('録音の破損 '+key)
        const buffer=ctx.createBuffer(1,x.length,file.sampleRate)
        buffer.copyToChannel(x,0)
-       takes[key]={buffer,trim:.058/Math.sqrt(energy/len)}
-       report(++count)
+       for(const sample of x)peak=Math.max(peak,Math.abs(sample))
+       const rmsTrim=.058/Math.sqrt(energy/len)
+       takes[key]={buffer,trim:club&&key.startsWith("f")?Math.min(rmsTrim,.34/peak):rmsTrim}
+       report(++count,total)
      }
    }
-   if(count!==85)throw Error('ギター音源が不足しています')
-   bank.guitar=takes
+   if(count!==total)throw Error('ギター音源が不足しています')
+   bank[tone]=takes
  }finally{decoder.free()}
 }
 class GuitarPlayer{
@@ -28,6 +31,8 @@ class GuitarPlayer{
    this.e=engine
    this.bus=bus
    this.sustain=65
+   this.tone='club'
+   this.repeats=new Uint8Array(90)
  }
  plays(part){
    const {song,cur,songStep}=this.e
@@ -46,27 +51,31 @@ class GuitarPlayer{
    const e=this.e,ac=e.ctx,lead=part==='lead'
    while(n>84)n-=12
    while(n<40)n+=12
-   const root=Math.min(85,40+3*Math.round((n-40)/3))
+   const club=this.tone==='club'
+   if(club&&n>82)n-=12
+   let root=40+3*Math.round((n-40)/3)
    const close=lead&&this.last&&t>this.last.t&&t-this.last.t<.32&&n>this.last.n&&n-this.last.n<=3
    const short=d<.23&&!lead
-   const layer=close?'hammer':short?'stac':v<.32?'p':v<.62?'mf':'f'
-   const {buffer,trim}=e.samples.guitar[layer+root]
+   let layer=close?'hammer':short?'stac':v<.32?'p':v<.62?'mf':'f'
+   if(club){
+     const alternate=this.repeats[n]++%2
+     if(v<.22&&!alternate)layer='p'
+     else if(v>.79&&!alternate)layer='f'
+     else{root=n;layer=alternate?'alt':'mf'}
+   }
+   const {buffer,trim}=e.samples[this.tone][layer+root]
    const src=e._voice(ac.createBufferSource()),g=ac.createGain(),lp=ac.createBiquadFilter()
    src.buffer=buffer
    const rate=2**((n-root)/12)
    src.playbackRate.value=rate
-   if(close)src.detune.setValueAtTime(-46,t).linearRampToValueAtTime(0,t+.043)
-   if(lead&&d>.5){
-     for(let i=0;i<Math.min(38,d*10);i++)src.detune.linearRampToValueAtTime(i%2?5:-4,t+.28+i*.105)
-   }
    const depth=this.sustain/100
-   const end=t+Math.min(buffer.duration/rate-.008,Math.max(.105,d)+ (short?.07:.14+depth*.72))
-   const hold=Math.min(end-.05,t+d*(.78+.45*depth))
+   const end=t+Math.min(buffer.duration/rate-.008,Math.max(.105,d)+ (short?.11:.21+depth*.88))
+   const hold=Math.min(end-.065,t+d*(.74+.4*depth))
    const level=trim*Math.max(.04,Math.min(.98,v))*(lead?1.12:.88)
-   lp.frequency.value=2200+v*3000
-   lp.Q.value=.24
+   lp.frequency.value=club?1450+Math.min(v,1)*1580:2200+v*3000
+   lp.Q.value=club?-.9:.24
    g.gain.setValueAtTime(0,t).linearRampToValueAtTime(level,t+.003)
-     .setValueAtTime(level,Math.max(t+.004,hold)).exponentialRampToValueAtTime(.00001,end)
+     .setValueAtTime(level,Math.max(t+.004,hold)).exponentialRampToValueAtTime(level*.13,hold+(end-hold)*.66).linearRampToValueAtTime(0,end)
    if(lead){
      if(this.last&&this.last.end>t+.045&&this.last.t+.01<t){
        const a=this.last.g.gain
@@ -83,7 +92,7 @@ class GuitarPlayer{
    while(n>81)n-=12
    while(n<56)n+=12
    this.pick(n,t,d+.045,v,'lead')
-   if(n>=65&&d>.36&&e.cur.sec.kind==='a2')this.pick(n-12,t+.012,d,v*.54,'octave')
+   if(n>=65&&d>.36&&v>.52&&e.cur.sec.kind==='a2')this.pick(n-12,t+.012,d,v*.54,'octave')
  }
  chord(t,d,v){
    if(t-this.strum<.105)return
@@ -104,6 +113,9 @@ class GuitarPlayer{
    }
    notes??=e.cur.voicing.slice(-3)
    const weight=e._touch('comp')*(solo?.79:.59)
+   const melody=e.melodyEvents.find(x=>x.step===beat)
+   if(melody&&e.song.ensemble!=='quartet')notes=notes.filter(n=>n<melody.midi-1).slice(0,2)
    notes.forEach((n,i)=>this.pick(n,t+i*(roll?.104:.013),final?d:solo?Math.max(.42,d):Math.min(d,e.song.mood.latin?.21:.72),v*weight*(i===2?1.08:.86),'comp'))
  }
 }
+

@@ -191,6 +191,7 @@ async function preview(bank,settings,seed,seconds=30){
  const ctx=new OfflineAudioContext(2,44100*seconds,44100)
  const mix=mixer(ctx,settings),e=makeEngine(ctx,bank,mix.buses)
  if(typeof seed==='object')e._applySong(structuredClone(seed),.08);else e._newSong(seed,String(settings.style),.08)
+ e.guitarPlayer.tone=settings.tone??"club"
  e.guitarPlayer.sustain=settings.sustain??65
  e.pedal=settings.pedal??70
  e.baseStepDur=15/(settings.tempo||e.song.bpm)

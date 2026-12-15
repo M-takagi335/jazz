@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const config={ensemble:"piano",guitar:85,sustain:65,style:0,shuffle:false,master:82,piano:89,bass:70,drums:66,cafe:32,cafeOff:true,pedal:70,tempo:0}
+const config={tone:"club",ensemble:"piano",guitar:85,sustain:65,style:0,shuffle:false,master:82,piano:89,bass:70,drums:66,cafe:32,cafeOff:true,pedal:70,tempo:0}
 try{Object.assign(config,JSON.parse(localStorage.getItem('nocturne-1')))}catch{}
 let room,ctx,engine,mix,bank,playing=false,current,queue=[],timer,loading=false
 let bag=[],lastStyle=null
@@ -22,9 +22,19 @@ function persist(){try{localStorage.setItem('nocturne-1',JSON.stringify(config))
 const bands={piano:'ピアノトリオ',guitar:'ギタートリオ',quartet:'カルテット',solo:'ギターソロ',auto:'おまかせ'}
 const drawBand=shuffled(['piano','guitar','quartet','solo'])
 let fetching=false
-async function prepareGuitar(){
+$('guitarChoice').onchange=async ev=>{
+ const tone=ev.target.value
+ fetching=true;refresh()
+ try{
+   if(engine&&config.ensemble!=='piano')await prepareGuitar(tone)
+   if(engine)engine.guitarPlayer.tone=tone
+   config.tone=tone;persist()
+ }catch(err){$('status').textContent='音色の変更に失敗　'+err.message}
+ finally{fetching=false;refresh()}
+}
+async function prepareGuitar(tone=config.tone){
  $('status').textContent='ギター音源を取得中…'
- await loadGuitar(ctx,bank,n=>$('status').textContent='ギター音源を準備中　'+n+' / 85')
+ await loadGuitar(ctx,bank,(n,total)=>$('status').textContent='ギター音源を準備中　'+n+' / '+total,tone)
  $('status').textContent=''
 }
 for(const [id,label] of Object.entries(bands)){
@@ -46,6 +56,8 @@ function styleLabel(i,id){
  return i===1&&id!=='piano'?'モダンジャズ':labels[i]
 }
 function refresh(){
+ $('guitarChoice').disabled=loading||fetching
+ if(!fetching)$('guitarChoice').value=config.tone
  document.querySelectorAll('[data-band]').forEach(b=>{
    b.disabled=loading||fetching
    b.setAttribute('aria-pressed',b.dataset.band===config.ensemble)
@@ -159,6 +171,7 @@ async function toggle(){
    mix=mixer(ctx,config)
    engine=makeEngine(ctx,bank,mix.buses)
    engine.guitarPlayer.sustain=config.sustain
+   engine.guitarPlayer.tone=config.tone
    engine.pedal=config.pedal
    await engine.loadSamples()
    $('status').textContent=''

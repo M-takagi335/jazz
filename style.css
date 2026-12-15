@@ -24,3 +24,5 @@
 #status{overflow-wrap:anywhere;line-height:1.4}#status:not(:empty){position:static;margin-top:10px}
 
 @media(min-width:760px){#bands{grid-template-columns:repeat(5,1fr);font-size:13px}} @media(max-width:759px){#bands{grid-template-columns:1fr 1fr}#bands button:last-child{grid-column:1/-1}}
+
+.guitarChoice{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;font-size:13px}.guitarChoice select{color:#ffdaab;background:#241f1b;border:1px solid #65523e;padding:9px;border-radius:6px;max-width:70%}

@@ -14,20 +14,20 @@ Cafe.wav はカフェジャズの冒頭30秒です。ブラウザの再生とは
 - **カフェの雑音モード** は初期オフです。画面上部の「カフェ音」またはジャンル下の「オフ」ボタンを押すか、隣の音量を動かしてオンにします。音量の初期値は32%。オフで音楽だけに戻ります。どのジャンルでも利用でき、設定は自動保存します。曲送り中も店内音は継続し、一時停止すると音楽と一緒に止まります。
 - 提供された会話4本を9〜14秒ずつ選び、末尾320ミリ秒で次の会話へフェードします。食器4本・メモ4本・ページめくり5本は同時に鳴らさず、各3秒の後に6〜17秒休みます。各分類内で重複を除外し、使い切るまで同じ録音を再選択しません。提供BGMは未使用です。
 - 「演奏編成」でピアノトリオ、ギタートリオ、カルテット、ギターソロを選択。「おまかせ」は4編成を一巡ごとに並べ替えます。第8ジャンルではリズム隊を休ませ、選んだ楽器でソロまたはデュオになります。ギター音量・消音・余韻はミキサーで変更できます。
-- ギター選択時とおまかせで初めて約11 MBの追加音源を取得します。[Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars/tree/b3b3249d37dc977a1a297bd2dc053e6d9b6b805c) のGreen 85録音（CC0）。既存エンジンの旋律とコードからギターの音域・運指・奏法を選択します。
+- ギター選択時とおまかせで初めてHöfner Club 約9.5 MB または Gretsch 約11 MB の追加音源を取得します。[Black And Green Guitars](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars/tree/b3b3249d37dc977a1a297bd2dc053e6d9b6b805c) のBlack 116録音と Green 85録音（CC0）。既存エンジンの旋律とコードからギターの音域・運指・奏法を選択します。
 - 初回はカフェジャズ。ジャンルを変えると新曲を生成し、そのスタイルの自動テンポに戻ります。再生中の一時停止は AudioContext の時刻を止めます。次の曲ボタンは一時停止中にも使えます。
 - ミキサーの楽器名を押すと個別に消音できます。ピアノソロではベースとドラムは演奏しません。音量、消音、ジャンル、テンポは localStorage が使える環境で自動保存します。
 - テンポの手動指定は50〜160 BPM。自動に戻すと曲本来のテンポになります。予約済みの音に続き、次に予約する小節から反映されます。曲頭と曲末のルバートなどにより実際の拍間隔が少し変わります。
 - 「試聴用 WAV」は現在の曲の演奏計画と現在の設定で冒頭30秒を再レンダリングし、終端をフェードした 44.1 kHz / 16 bit ステレオ PCM を保存します。途中で変更した音量・テンポの履歴は含みません。消音も反映します。カフェモードがオンなら環境音も含まれます。店内音のタイミングは書き出すたびに変わります。
 - Media Session 対応環境では再生、一時停止、次曲を登録します。画面を隠した時点で18秒先まで予約します。OSによるタブの破棄や端末ロック中の強制停止には対応しきれません。
-- 読み込みエラー時は画面のファイル名と配信状態を確認してください。bank0.js 〜 bank18.js はすべて必要です。音源欠損時の合成音フォールバックはありません。
+- 読み込みエラー時は画面のファイル名と配信状態を確認してください。bank0.js 〜 bank22.js はすべて必要です。音源欠損時の合成音フォールバックはありません。
 
 ## 静的公開
 
 このフォルダーの中身をディレクトリ構造を保って、GitHub Pages などの静的ホスティングの公開ルートに置きます。ビルド工程はありません。例えば GitHub Pages ならリポジトリの main ブランチ直下にファイルを入れ、Settings → Pages から main / (root) を公開元に指定します。公開 URL の index.html を開き、再生と音源・ライセンスのリンクを確認します。
 
-- 必須ファイルは index.html、style.css、jazz-song-engine.js、music.js、audio.js、flac-decoder.min.js、decoder-MIT.txt、libFLAC.txt、LGPL-3.txt、GPL-3.txt、codec-parser-2.5.0.tgz、ambience.js、cafe.js、guitar.js、Guitar-CC0.txt、player.js、bank0.js 〜 bank18.js、sw.js、licenses.html、LICENSE.txt、Swirly.txt です。JS は JavaScript の MIME タイプで配信します。パスはすべて相対指定です。
-- 音源パックは計約150.3 MB、最大ファイル約11 MB。HTTPS では Service Worker が初回にアプリを、再生時に読み込んだ音源を順次キャッシュします。初回取得完了前の切断やストレージ不足、ブラウザの削除処理で利用できなくなることがあります。更新時は sw.js の version の末尾を変更して再配信し、前のタブをすべて閉じてから開きます。ローカル直接起動では同梱ファイルを読みます。
+- 必須ファイルは index.html、style.css、jazz-song-engine.js、music.js、audio.js、flac-decoder.min.js、decoder-MIT.txt、libFLAC.txt、LGPL-3.txt、GPL-3.txt、codec-parser-2.5.0.tgz、ambience.js、cafe.js、guitar.js、Guitar-CC0.txt、player.js、bank0.js 〜 bank22.js、sw.js、licenses.html、LICENSE.txt、Swirly.txt です。JS は JavaScript の MIME タイプで配信します。パスはすべて相対指定です。
+- 音源パックは計約160 MB、最大ファイル約11 MB。HTTPS では Service Worker が初回にアプリを、再生時に読み込んだ音源を順次キャッシュします。初回取得完了前の切断やストレージ不足、ブラウザの削除処理で利用できなくなることがあります。更新時は sw.js の version の末尾を変更して再配信し、前のタブをすべて閉じてから開きます。ローカル直接起動では同梱ファイルを読みます。
 - WAV、README は配信しなくても動作します。権利表示とリンクは残してください。
 
 ## エンジンと録音
