@@ -32,18 +32,85 @@
 <label for="master"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3zm14 0q3 3 0 6m3-9q5 6 0 12"/></svg></label>
 <input id="master" aria-label="全体音量" type="range" min="0" max="100"><output id="masterVal"></output></div>
 <div id="status" role="status"></div></div></section>
+<figure class="session">
+<svg viewBox="0 0 900 276" role="img" aria-label="夜景を背に演奏するピアニスト、ベーシスト、ドラマー">
+<defs>
+ <linearGradient id="dusk" x2="0" y2="1"><stop stop-color="#192539"/><stop offset=".5" stop-color="#694052"/><stop offset="1" stop-color="#ec834c"/></linearGradient>
+ <linearGradient id="wood" x2=".8" y2=".4"><stop stop-color="#ffd18a"/><stop offset=".3" stop-color="#cf6535"/><stop offset="1" stop-color="#70292a"/></linearGradient>
+ <linearGradient id="brass"><stop stop-color="#ad5934"/><stop offset=".55" stop-color="#ffe5a1"/><stop offset="1" stop-color="#c57b46"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ffae54" stop-opacity=".48"/><stop offset="1" stop-color="#ffad55" stop-opacity="0"/></radialGradient>
+ <pattern id="city" width="57" height="40" patternUnits="userSpaceOnUse"><path fill="#f8ac66" d="M1 2h4v6H1zM26 22h4v6h-4zM35 22h4v6h-4zM46 11h4v6h-4zM9 31h4v6H9z"/></pattern>
+ <pattern id="ivory" width="12" height="12" patternUnits="userSpaceOnUse"><path fill="#ffdfac" d="M0 0h11v12H0z"/><path d="M0 0h3v7H0zM9 0h3v7H9z"/></pattern>
+ <g id="lamp"><path stroke="#171322" stroke-width="3" d="M0 0v39"/><circle cy="52" r="78" fill="url(#glow)"/><ellipse cy="48" rx="23" ry="6" fill="#ffda89"/><path fill="#211827" d="M-26 48l17-15H9l17 15z"/></g>
+ <path id="skyline" d="M0 183v-64h68v-22h45v46h32v-17h53V99h36v41h29V85h39v-9h7v9h9v64h38v-48h42v30h66V84h39v42h66v-25h39v31h47V91h37v22h46v24h55V69h44v44h29V89h54v111H0Z"/>
+</defs>
+<path fill="url(#dusk)" d="M0 0h900v276H0z"/>
+<circle cx="373" cy="77" r="42" fill="#ffda93"/>
+<path fill="#ffdd9a" d="M223 32h2v2h-2zM261 57h3v3h-3zM433 22h2v2h-2zM536 55h3v3h-3zM699 33h2v2h-2zM747 58h2v2h-2z"/>
+<use href="#skyline" fill="#39263a"/><use href="#skyline" fill="url(#city)" opacity=".65"/>
+<path fill="#151521" d="M0 0h45v276H0zm174 0h10v195h-10zm147 0h9v195h-9zm260 0h9v195h-9zm179 0h9v195h-9zm99 0h41v276h-41zM0 169h900v107H0z"/>
+<path fill="#572837" d="M0 0h119Q82 94 43 138l34 138H0zM900 0h-87q16 81 52 129l-38 147h73z"/>
+<path fill="#321827" d="M0 0h83L32 137l18 139H0zm900 0h-62l41 132-29 144h50z"/>
+<path fill="#462432" d="M0 215h900v61H0z"/>
+<ellipse cx="460" cy="247" rx="385" ry="23" fill="#18151d"/>
+<use href="#lamp" x="235"/><use href="#lamp" x="633"/>
+<g fill="#10121a">
+<!-- Grand piano -->
+<path d="M192 162h36v-36q98 8 156-7 33-6 28 28l-10 34H190zM233 185h14l-7 61h-7zm155-7h10l4 65h-6zM225 122l141-62 3 6-126 57z"/>
+<path stroke="#e7a363" stroke-width="2" d="M228 123l139-62m-31 15 17 49m-125 7q95 6 167-11M192 180h211"/>
+<path fill="url(#ivory)" d="M190 156h45v10h-45z"/>
+<path d="M85 193h94v11H85zm7 10h7v44h-7zm73 0h7v44h-7zm20-18 19 48 23 6-2 7h-36l-26-43-46-13 11-23z"/>
+<g id="pianist">
+<path fill="#354052" d="M109 188q-16-75 26-86l17 6 11 61-12 22z"/>
+<path fill="#ffe0aa" d="M138 106l15-13 10 20-3 24z"/>
+<path fill="#bc623e" d="M135 72l34 4-2 11 5 9-6 1-4 11-15-5-9-13z"/>
+<path d="M137 103q-16-19-8-32 10-17 37-8l11 8-11 9-16-2-4 11q-10-8-6 6zM146 109l14 28-15-9 1-5-10-9z"/>
+<path stroke="#231928" stroke-width="3" d="M151 84l20 4"/>
+</g>
+<g id="pianoHand"><path fill="#fcb574" d="M183 147l21 2 11 9-4 2-12-4-14 2z"/><path stroke="#151b2b" stroke-width="20" fill="none" stroke-linejoin="round" d="M126 123l21 36 40-6"/><path stroke="#edb479" d="M115 124l25 45 48-7"/></g>
+<!-- Upright bass -->
+<path d="M428 243l14-78h36l4 75 13 7h-32l-6-49-14 50h-28z"/>
+<g id="bassBody">
+<path fill="#bd573b" d="M425 173q-7-74 30-88l22 6 22 53-22 37z"/>
+<path fill="#eeab69" d="M444 61h35l-3 25-13 7-16-10z"/>
+<path d="M441 73q-4-22 13-25 25-6 30 16l-24 3-5 11-4-7-2 11zM456 81l21-5q-4 22-21 5zm-10 8 16 26-3 53-23-64z"/>
+<path fill="url(#wood)" stroke="#f8ac60" stroke-width="2" d="M511 103c-22-3-33 15-27 33q12 19-6 32c-34 41 7 69 43 59 29-8 38-37 14-59q-18-17-1-27c17-17 4-35-13-37z"/>
+<path d="M499 168l21-123 9 1-17 123zM522 50l-1-16q9-17 17-3l-10 22zM494 195l17 1-9 32h-6z"/>
+<path stroke="#fde6a1" fill="none" d="M525 47l-27 149m30-149-22 149m-14-16h27"/>
+<path fill="none" stroke="#321623" stroke-width="3" d="M485 186q6 4 7-16m32 0q-4 20 4 17"/>
+<path fill="#ffb478" d="M491 96l23-17 14 4-5 11-21 13z"/>
+<path stroke="#702e31" stroke-width="14" fill="none" d="M472 102l16 16 20-23"/>
+<g id="pluck"><path stroke="#e17a46" stroke-width="17" fill="none" d="M438 108l-3 39 57 5"/><path fill="#fabe7e" d="M485 145l28 5-3 5-24 3z"/></g>
+</g>
+<path stroke="#f3b975" stroke-width="2" d="M499 226v21"/>
+<!-- Brush kit -->
+<path stroke="#c89366" stroke-width="3" d="M615 134v108m183-117v117m-161-59v58m-40 4 18-20 20 20m143 0 20-20 18 20"/>
+<g id="drummer">
+<path fill="#2c5060" d="M651 176q-2-60 36-73h30q31 6 41 75z"/>
+<path fill="#e09562" d="M675 81l32-4 2 26-15 12-16-12z"/>
+<path d="M668 82q9-22 36-17l14 10-10 23-7-12-8-5zM679 94l18 6-9 6-10-5z"/>
+<path fill="#17141e" d="M660 79l17-6 3-17 30 3 6 15 17 8z"/>
+<path fill="#ffdfa1" d="M681 106l14 12 17-13-13 35z"/>
+</g>
+<g stroke-linecap="round" fill="none"><g id="brush"><path stroke="#f6c17a" stroke-width="4" d="M666 161l-46-26"/><path stroke="#d88956" stroke-width="13" d="M674 134l-9 25"/></g>
+<g id="stick"><path stroke="#ffd59b" stroke-width="4" d="M740 161l-53 12"/><path stroke="#d88956" stroke-width="14" d="M733 133l8 24"/></g></g>
+<g fill="url(#brass)"><ellipse id="ride" cx="615" cy="134" rx="46" ry="5"/><ellipse cx="798" cy="125" rx="42" ry="5" transform="rotate(-10 798 125)"/></g>
+<path fill="url(#wood)" stroke="#f9bc77" stroke-width="3" d="M603 171h74v23h-74zm138-6h54v48h-54z"/>
+<circle cx="705" cy="204" r="47" fill="#121421" stroke="#dea361" stroke-width="4"/><circle cx="705" cy="204" r="40" fill="none" stroke="#654432"/>
+<text x="705" y="208" text-anchor="middle" font-family="Georgia" font-size="12" font-style="italic" fill="#ffdb97">Nocturne</text>
+</g>
+</svg>
+</figure>
+
 <section class="choices"><h2>ジャンル <small>STYLE</small>
 <button id="shuffle" aria-pressed="false" title="全8ジャンルを重複なしでシャッフル再生"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 5-3h2m-3-3 3 3-3 3"/></svg>完全ランダム</button>
 </h2><p id="shuffleHint" hidden>全8ジャンルをひと巡りするごとに、順番をシャッフルします。</p><div id="genres"></div></section>
-<section class="choices"><h2>演奏編成 <small id="lineup">ENSEMBLE</small></h2><div id="bands"></div>
-<label class="guitarChoice">ギターの音色<select id="guitarChoice"><option value="club">Höfner Club　柔らかめ</option><option value="green">Gretsch　明るめ</option></select></label></section>
 <section class="room">
-<div><h2>カフェの雑音モード</h2><span>話し声・食器・メモを書く音・ページをめくる音</span></div>
+<div><h2>カフェの雑音モード</h2><span>話し声・食器・ページをめくる音</span></div>
 <div class="strip"><button id="cafeOff" aria-pressed="false" aria-label="カフェの雑音モード"><i></i><span id="roomState">オフ</span></button>
 <input id="cafe" type="range" min="0" max="100" aria-label="カフェの雑音の音量"><output id="cafeVal" for="cafe"></output></div></section>
 <section class="bottom"><div><h2>ミキサー <small>MIXER</small></h2><div id="channels"></div>
-<div class="strip pedal"><label for="pedal">ピアノのペダル</label><input type="range" id="pedal" min="0" max="100" value="70"><output id="pedalVal" for="pedal"></output></div>
-<div class="strip pedal"><label for="sustain">ギターの余韻</label><input type="range" id="sustain" min="0" max="100"><output id="sustainVal" for="sustain"></output></div></div>
+<div class="strip pedal"><label for="pedal">ピアノのペダル</label><input type="range" id="pedal" min="0" max="100" value="70"><output id="pedalVal" for="pedal"></output></div></div>
 <div><h2>テンポ <small>TEMPO</small><button id="auto">自動に戻す</button></h2><div class="speed"><output id="tempoVal"></output> BPM</div><input id="tempo" type="range" min="50" max="160" aria-label="テンポ"><div class="ends">50<span>160</span></div></div></section>
 </main><footer><a href="licenses.html">音源・ライセンス</a><span>SESSION &nbsp; <b id="number">—</b></span></footer>
-<script src="jazz-song-engine.js"></script><script src="guitar.js"></script><script src="music.js"></script><script src="ambience.js"></script><script src="cafe.js"></script><script src="flac-decoder.min.js"></script><script src="audio.js"></script><script src="player.js"></script></body></html>
+<script src="jazz-song-engine.js"></script><script src="music.js"></script><script src="ambience.js"></script><script src="cafe.js"></script><script src="flac-decoder.min.js"></script><script src="audio.js"></script><script src="session.js"></script><script src="player.js"></script></body></html>

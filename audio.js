@@ -165,7 +165,7 @@ function mixer(ctx,settings){
  limit.curve=curve
  master.connect(limit).connect(ctx.destination)
  const buses={}
- for(let k of ['piano','guitar','bass','drums']){
+ for(let k of ['piano','bass','drums']){
    buses[k]=ctx.createGain()
    buses[k].connect(master)
  }
@@ -174,12 +174,11 @@ function mixer(ctx,settings){
    const delay=ctx.createDelay(.1),side=ctx.createStereoPanner(),level=ctx.createGain(),tone=ctx.createBiquadFilter()
    delay.delayTime.value=ms/1000;side.pan.value=pan;level.gain.value=amp
    tone.frequency.value=4800;tone.Q.value=.25
-   buses.guitar.connect(delay)
    buses.piano.connect(delay).connect(tone).connect(side).connect(level).connect(master)
  }
  function update(first=false){
    for(const [key,node] of Object.entries({...buses,master})){
-     const value=settings[key+'Off']?0:(settings[key]??85)/100*(key==='master'?2.05:1)
+     const value=settings[key+'Off']?0:settings[key]/100*(key==='master'?2.05:1)
      if(first)node.gain.value=value
      else node.gain.setTargetAtTime(value,ctx.currentTime,.025)
    }
@@ -191,8 +190,6 @@ async function preview(bank,settings,seed,seconds=30){
  const ctx=new OfflineAudioContext(2,44100*seconds,44100)
  const mix=mixer(ctx,settings),e=makeEngine(ctx,bank,mix.buses)
  if(typeof seed==='object')e._applySong(structuredClone(seed),.08);else e._newSong(seed,String(settings.style),.08)
- e.guitarPlayer.tone=settings.tone??"club"
- e.guitarPlayer.sustain=settings.sustain??65
  e.pedal=settings.pedal??70
  e.baseStepDur=15/(settings.tempo||e.song.bpm)
  while(e.nextTime<seconds&&e.songStep<e.song.totalBars*16)e.step()

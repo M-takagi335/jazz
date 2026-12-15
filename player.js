@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id)
-const config={tone:"club",ensemble:"piano",guitar:85,sustain:65,style:0,shuffle:false,master:82,piano:89,bass:70,drums:66,cafe:32,cafeOff:true,pedal:70,tempo:0}
-try{Object.assign(config,JSON.parse(localStorage.getItem('nocturne-1')))}catch{}
+const config={style:0,shuffle:false,master:82,piano:89,bass:70,drums:66,cafe:32,cafeOff:true,pedal:70,tempo:0}
+try{const saved=JSON.parse(localStorage.getItem('nocturne-1'))
+ for(const key of [...Object.keys(config),'bassOff','pianoOff','drumsOff'])if(saved&&key in saved)config[key]=saved[key]}catch{}
 let room,ctx,engine,mix,bank,playing=false,current,queue=[],timer,loading=false
 let bag=[],lastStyle=null
 if(config.shuffle)config.tempo=0
@@ -19,56 +20,11 @@ function drawStyle(){
  return bag.pop()
 }
 function persist(){try{localStorage.setItem('nocturne-1',JSON.stringify(config))}catch{}}
-const bands={piano:'ピアノトリオ',guitar:'ギタートリオ',quartet:'カルテット',solo:'ギターソロ',auto:'おまかせ'}
-const drawBand=shuffled(['piano','guitar','quartet','solo'])
-let fetching=false
-$('guitarChoice').onchange=async ev=>{
- const tone=ev.target.value
- fetching=true;refresh()
- try{
-   if(engine&&config.ensemble!=='piano')await prepareGuitar(tone)
-   if(engine)engine.guitarPlayer.tone=tone
-   config.tone=tone;persist()
- }catch(err){$('status').textContent='音色の変更に失敗　'+err.message}
- finally{fetching=false;refresh()}
-}
-async function prepareGuitar(tone=config.tone){
- $('status').textContent='ギター音源を取得中…'
- await loadGuitar(ctx,bank,(n,total)=>$('status').textContent='ギター音源を準備中　'+n+' / '+total,tone)
- $('status').textContent=''
-}
-for(const [id,label] of Object.entries(bands)){
- const b=document.createElement('button')
- b.textContent=label;b.dataset.band=id
- $('bands').append(b)
- b.onclick=async()=>{
-   if(loading||fetching||config.ensemble===id)return
-   fetching=true;refresh()
-   try{
-     if(engine&&id!=='piano')await prepareGuitar()
-     config.ensemble=id;persist();next()
-   }catch(err){$('status').textContent='編成の変更に失敗　'+err.message}
-   finally{fetching=false;refresh()}
- }
-}
-function styleLabel(i,id){
- if(i===7)return id==='piano'?'ピアノソロ':id==='quartet'?'デュオ':id==='auto'?'ソロ／デュオ':'ギターソロ'
- return i===1&&id!=='piano'?'モダンジャズ':labels[i]
-}
 function refresh(){
- $('guitarChoice').disabled=loading||fetching
- if(!fetching)$('guitarChoice').value=config.tone
- document.querySelectorAll('[data-band]').forEach(b=>{
-   b.disabled=loading||fetching
-   b.setAttribute('aria-pressed',b.dataset.band===config.ensemble)
- })
- document.querySelectorAll('[data-style]').forEach((b,i)=>b.textContent=styleLabel(i,config.ensemble))
- const id=current?.song.ensemble??config.ensemble
- $('lineup').textContent=(current?.style??config.style)===7?styleLabel(7,id):bands[id]
  $('shuffle').setAttribute('aria-pressed',String(config.shuffle))
  $('shuffleHint').hidden=!config.shuffle
  document.querySelectorAll('[data-style]').forEach((b,i)=>b.setAttribute('aria-pressed',!config.shuffle&&i===config.style))
- for(let k of ['master','guitar','sustain','piano','bass','drums','pedal','cafe','tempo']){
+ for(let k of ['master','piano','bass','drums','pedal','cafe','tempo']){
    const el=$(k),v=k==='tempo'?config.tempo||current?.song.bpm||styles[config.style].bpm[0]+5:config[k]
    el.value=v
    el.style.setProperty('--level',100*(v-el.min)/(el.max-el.min)+'%')
@@ -78,7 +34,7 @@ function refresh(){
  $('roomState').textContent=config.cafeOff?'オフ':'オン'
  $('quickState').textContent=$('roomState').textContent
  $('quickCafe').setAttribute('aria-pressed',String(!config.cafeOff))
- $('genre').textContent=current?styleLabel(current.style,id):config.shuffle?'完全ランダム':styleLabel(config.style,id)
+ $('genre').textContent=current?labels[current.style]:config.shuffle?'完全ランダム':labels[config.style]
  $('bpm').textContent=$('tempo').value
  $('play').setAttribute('aria-label',playing?'一時停止':'再生')
  $('play').classList.toggle('active',playing)
@@ -94,7 +50,7 @@ function show(item){
  $('title').textContent=s.title
  $('key').textContent=JazzSong.utils.noteName(s.root)+' '+({major:'Maj',minor:'Min',dorian:'Dor'}[s.scale]||s.scale)
  $('number').textContent=s.seedString.toUpperCase().padStart(7,'0')
- if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:styleLabel(item.style,s.ensemble)+' · '+bands[s.ensemble],album:'Nocturne'})
+ if('mediaSession'in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:s.title,artist:labels[item.style],album:'Nocturne'})
  refresh()
 }
 function compose(at,previousBpm=config.tempo||current?.song.bpm){
@@ -102,7 +58,6 @@ function compose(at,previousBpm=config.tempo||current?.song.bpm){
  lastStyle=style
  engine._newSong(undefined,String(style),at)
  const s=engine.song
- s.ensemble=config.ensemble==='auto'?drawBand():config.ensemble
  if(config.shuffle&&s.bpm===previousBpm){
    s.bpm+=s.bpm<styles[style].bpm[1]?1:-1
  }
@@ -159,7 +114,7 @@ $('quickCafe').onclick=$('cafeOff').onclick=()=>{
 async function toggle(){
  if(loading)return
  if(playing){playing=false;await ctx.suspend();refresh();return}
- loading=true;refresh()
+ loading=true
  $('play').disabled=true
  try{
  ctx??=new AudioContext({latencyHint:'playback'})
@@ -167,11 +122,9 @@ async function toggle(){
  if(!engine){
    $('status').textContent='音源を展開中…'
    bank=await loadBank(ctx,(n,phase)=>$('status').textContent=(phase||'音源を準備中')+'　'+n+' / 152')
-   if(config.ensemble!=="piano")await prepareGuitar()
    mix=mixer(ctx,config)
    engine=makeEngine(ctx,bank,mix.buses)
-   engine.guitarPlayer.sustain=config.sustain
-   engine.guitarPlayer.tone=config.tone
+   engine.stage=animateTrio(ctx,config)
    engine.pedal=config.pedal
    await engine.loadSamples()
    $('status').textContent=''
@@ -188,12 +141,12 @@ function next(){
  if(!engine)return
  if(config.shuffle&&queue.length)bag.push(queue[0].style)
  const now=ctx.currentTime
+ engine.stage.reset()
  const old=mix
  old.master.gain.cancelScheduledValues(now)
  old.master.gain.setTargetAtTime(0,now,.03)
  for(let src of engine.voices)src.stop(now+.15)
  mix=mixer(ctx,config)
- engine.guitarPlayer.bus=mix.buses.guitar
  room?.route(mix.master)
  Object.assign(engine,{bassTone:mix.buses.bass,drumBus:mix.buses.drums,keysTone:mix.buses.piano,melTone:mix.buses.piano,arpTone:mix.buses.piano})
  const previousBpm=config.tempo||current?.song.bpm
@@ -222,7 +175,7 @@ labels.forEach((label,i)=>{
  b.onclick=()=>{if(!config.shuffle&&config.style===i)return;config.shuffle=false;config.style=i;config.tempo=0;persist();next();refresh()}
  $('genres').append(b)
 })
-for(const [id,name] of [['piano','グランドピアノ'],['guitar','ジャズギター'],['bass','ウッドベース'],['drums','ドラム']]){
+for(const [id,name] of [['piano','グランドピアノ'],['bass','ウッドベース'],['drums','ドラム']]){
  $('channels').insertAdjacentHTML('beforeend','<div class="strip"><button id="'+id+'Off" aria-label="'+name+'のオン・オフ"><i></i>'+name+'</button><input aria-label="'+name+'の音量" id="'+id+'" type="range" min="0" max="100"><output id="'+id+'Val"></output></div>')
  $(id+'Off').onclick=()=>{config[id+'Off']=!config[id+'Off'];mix?.update();persist();refresh()}
 }
@@ -233,7 +186,6 @@ document.querySelectorAll('input').forEach(el=>el.oninput=()=>{
  config[el.id]=+el.value
  if(el.id==='cafe'){config.cafeOff=config.cafe===0;syncRoom()}
  else if(el.id==='pedal'){if(engine)engine.pedal=config.pedal}
- else if(el.id==='sustain'){if(engine)engine.guitarPlayer.sustain=config.sustain}
  else if(el.id==='tempo')setRate()
  else mix?.update()
  persist();refresh()

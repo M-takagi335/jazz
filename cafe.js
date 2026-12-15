@@ -16,7 +16,7 @@ async function decodeCafe(ctx){
        if(!sum||file.errors?.length)throw Error('カフェ音の破損 '+group)
        buffer.copyToChannel(x,0)
        const rms=Math.sqrt(sum/x.length)
-       const trim=Math.min(.29/peak,({voice:.043,sara:.032,page:.024,memo:.023})[group]/rms)
+       const trim=Math.min(.29/peak,({voice:.043,sara:.032,page:.024})[group]/rms)
        takes[group].push({buffer,trim})
      }
    }
@@ -41,7 +41,13 @@ function createCafe(ctx,dest,takes){
  bus.gain.value=0
  bus.connect(high).connect(low).connect(dest)
  const draws=Object.fromEntries(Object.entries(takes).map(([k,list])=>[k,shuffled(list)]))
- const effect=shuffled(['sara','memo','page'])
+ // Two or three different dish takes between page turns.
+ let dishesLeft=1+Math.floor(Math.random()*2)
+ function effect(){
+   if(dishesLeft>0){dishesLeft--;return 'sara'}
+   dishesLeft=2+Math.floor(Math.random()*2)
+   return 'page'
+ }
  let voiceAt=0,effectAt=0,enabled=false
  function play(group,at){
    const {buffer,trim}=draws[group](),voice=group==='voice'
@@ -51,7 +57,7 @@ function createCafe(ctx,dest,takes){
    const span=voice?pick(9,buffer.duration):buffer.duration
    const offset=voice?pick(0,buffer.duration-span):0
    const end=at+span,fade=voice?.32:.009
-   const level=trim*(voice?pick(.94,1.03):pick(.74,1.08))
+   const level=trim*(group==="page"?.5:1)*(voice?pick(.94,1.03):pick(.74,1.08))
    g.gain.setValueAtTime(0,at).linearRampToValueAtTime(level,at+fade)
      .setValueAtTime(level,end-(voice?fade:.09)).linearRampToValueAtTime(0,end)
    s.connect(g).connect(p).connect(bus)
@@ -65,7 +71,7 @@ function createCafe(ctx,dest,takes){
    voiceAt=Math.max(ctx.currentTime,voiceAt)
    effectAt=Math.max(ctx.currentTime,effectAt)
    while(voiceAt<until)voiceAt=play('voice',voiceAt)-.32
-   while(effectAt<until)effectAt=play(effect(),effectAt)+pick(6,17)
+   while(effectAt<until)effectAt=play(effect(),effectAt)+pick(6,15)
  }
  function update(settings){
    const now=ctx.currentTime,on=!settings.cafeOff&&settings.cafe>0
