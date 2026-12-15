@@ -115,8 +115,14 @@ async function preview(bank,settings,seed,seconds=30){
  const ctx=new OfflineAudioContext(2,44100*seconds,44100)
  const mix=mixer(ctx,settings),e=makeEngine(ctx,bank,mix.buses)
  if(typeof seed==='object')e._applySong(structuredClone(seed),.08);else e._newSong(seed,String(settings.style),.08)
+ e.pedal=settings.pedal??70
  e.baseStepDur=15/(settings.tempo||e.song.bpm)
  while(e.nextTime<seconds&&e.songStep<e.song.totalBars*16)e.step()
+ if(settings.cafe && !settings.cafeOff){
+   const room=createCafe(ctx,mix.master,await loadCafe(ctx))
+   room.update(settings)
+   room.schedule(seconds)
+ }
  const g=mix.master.gain
  g.setValueAtTime(g.value,seconds-1.3)
  g.linearRampToValueAtTime(0,seconds-.02)

@@ -1,17 +1,18 @@
 const $=id=>document.getElementById(id)
-const config={style:0,master:82,piano:89,bass:70,drums:66,tempo:0}
+const config={style:0,master:82,piano:89,bass:70,drums:66,cafe:32,cafeOff:true,pedal:70,tempo:0}
 try{Object.assign(config,JSON.parse(localStorage.getItem('nocturne-1')))}catch{}
-let ctx,engine,mix,bank,playing=false,current,queue=[],timer,loading=false
+let room,ctx,engine,mix,bank,playing=false,current,queue=[],timer,loading=false
 function persist(){try{localStorage.setItem('nocturne-1',JSON.stringify(config))}catch{}}
 function refresh(){
  document.querySelectorAll('[data-style]').forEach((b,i)=>b.setAttribute('aria-pressed',i===config.style))
- for(let k of ['master','piano','bass','drums','tempo']){
+ for(let k of ['master','piano','bass','drums','pedal','cafe','tempo']){
    const el=$(k),v=k==='tempo'?config.tempo||current?.song.bpm||styles[config.style].bpm[0]+5:config[k]
    el.value=v
    el.style.setProperty('--level',100*(v-el.min)/(el.max-el.min)+'%')
    $(k+'Val').textContent=v+(k==='tempo'?'':'%')
    if($(k+'Off'))$(k+'Off').setAttribute('aria-pressed',String(!config[k+'Off']))
  }
+ $('roomState').textContent=config.cafeOff?'オフ':'オン'
  $('genre').textContent=labels[config.style]
  $('bpm').textContent=$('tempo').value
  $('play').setAttribute('aria-label',playing?'一時停止':'再生')
@@ -43,6 +44,7 @@ function tick(){
  try{
  const now=ctx.currentTime
  const ahead=document.hidden?18:1.4
+ room?.schedule(now+ahead)
  if(engine.nextTime<now-.1)engine.nextTime=now+.05
  while(engine.nextTime<now+ahead){
    if(engine.songStep>=engine.song.totalBars*16)compose(engine.nextTime+.16)
@@ -63,6 +65,25 @@ function fail(e){
  $('status').textContent='再生エラー　'+e.message
  refresh()
 }
+async function syncRoom(){
+ if(!mix)return
+ try{
+   if(!config.cafeOff&&!room){
+     const takes=await loadCafe(ctx)
+     room??=createCafe(ctx,mix.master,takes)
+   }
+   room?.update(config)
+   if(playing)room?.schedule(ctx.currentTime+1.4)
+ }catch(err){
+   config.cafeOff=true;persist();refresh()
+   $('status').textContent='カフェ音の読み込み失敗　'+err.message
+ }
+}
+$('cafeOff').onclick=()=>{
+ config.cafeOff=!config.cafeOff
+ if(!config.cafeOff&&!config.cafe)config.cafe=32
+ persist();refresh();syncRoom()
+}
 async function toggle(){
  if(loading)return
  if(playing){playing=false;await ctx.suspend();refresh();return}
@@ -76,6 +97,7 @@ async function toggle(){
    bank=await loadBank(ctx,n=>$('status').textContent='音源を準備中　'+n+' / 152')
    mix=mixer(ctx,config)
    engine=makeEngine(ctx,bank,mix.buses)
+   engine.pedal=config.pedal
    await engine.loadSamples()
    $('status').textContent=''
    compose(ctx.currentTime+.15)
@@ -83,6 +105,7 @@ async function toggle(){
  }
  playing=true
  tick()
+ syncRoom()
  }catch(e){fail(e)}
  finally{loading=false;$('play').disabled=false;refresh()}
 }
@@ -94,6 +117,7 @@ function next(){
  old.master.gain.setTargetAtTime(0,now,.03)
  for(let src of engine.voices)src.stop(now+.15)
  mix=mixer(ctx,config)
+ room?.route(mix.master)
  Object.assign(engine,{bassTone:mix.buses.bass,drumBus:mix.buses.drums,keysTone:mix.buses.piano,melTone:mix.buses.piano,arpTone:mix.buses.piano})
  queue=[];current=null
  compose(now+.17)
@@ -114,7 +138,9 @@ function setRate(){
 }
 document.querySelectorAll('input').forEach(el=>el.oninput=()=>{
  config[el.id]=+el.value
- if(el.id==='tempo')setRate()
+ if(el.id==='cafe'){config.cafeOff=config.cafe===0;syncRoom()}
+ else if(el.id==='pedal'){if(engine)engine.pedal=config.pedal}
+ else if(el.id==='tempo')setRate()
  else mix?.update()
  persist();refresh()
 })

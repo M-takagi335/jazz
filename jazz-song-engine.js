@@ -1685,6 +1685,7 @@ class SongEngine {
     this.nextTime=at
     this.songStep=0
     this.head=new Map()
+    this.strings=new Map()
     this.random=mulberry32(song.seed^0x785442)
     this.onSong?.(song)
   }
@@ -2703,6 +2704,27 @@ class SongEngine {
     src.addEventListener('ended', () => this.voices.delete(src));
     return src;
   }
+  // Hold undamped recordings to the next harmonic change. Passing notes
+  // clear earlier; pitches shared with the new harmony can ring across it.
+  _pedalEnvelope(midi,time,dur,release){
+    const depth=clamp((this.pedal??70)/100,0,1)
+    if(!depth || !this.cur)return {dur,release}
+    const step=this.songStep-1, pc=mod12(midi)
+    const left=Math.max(0,(16-step%16)*this.stepDur-(time-this.nextTime))
+    const finalBar=Math.floor(step/16)===this.song.totalBars-1
+    const chord=this.cur.chordPcs.includes(pc)
+    const common=!finalBar&&this.cur.nextChordPcs.includes(pc)
+    const pulse=this.song.mood.latin||this.song.bpm>110
+    const weight=pulse?.47:1
+    const cap=(chord?(midi<53?1.18:2.08):.39)*weight
+    const lift=left+(common?.46:.045)
+    const extra=Math.min(cap,Math.max(0,lift-dur))*Math.pow(depth,.72)
+    const length=dur+extra
+    // The pedal is lifted just after the new attack. Keep the decay shorter
+    // for pitches that would clash with that chord.
+    const tail=common?2.55:Math.min(chord?2.25:1.08,.67+Math.max(0,left-length))
+    return {dur:length,release:release+(tail-release)*depth*weight}
+  }
   _sample(name, midi, time, dur, vel, dest, opts) {
     const o = opts || {};
     const chain = o.chain === false ? [name] : (this.instrumentChains[name] || [name]);
@@ -2744,22 +2766,43 @@ class SongEngine {
     const level=resolved==='pianoNatural'?.51*Math.pow(vel/.51,.79):vel
     const peak = buffer.trim * Math.max(0.0003, (o.gain === undefined ? def.gain : o.gain) * this.samples.trimFor(resolved) * Math.max(0.02, level));
     const attack = (o.attack === undefined ? def.attack : o.attack) * (1.35 - 0.35 * Math.min(1, layer));
-    const release = o.release === undefined ? def.release : o.release;
+    let release = o.release === undefined ? def.release : o.release;
+    const piano=resolved==='pianoNatural'
+    if(piano)({dur,release}=this._pedalEnvelope(midi,time,dur,release))
     const end = time + Math.max(dur, 0.12) + release;
 
     const g = ac.createGain();
     g.gain.setValueAtTime(0.0001, time);
     g.gain.linearRampToValueAtTime(peak, time + attack);
     const hold = Math.max(time + attack + 0.01, end - release);
-    g.gain.setValueAtTime(peak, hold);
-    if(resolved==='pianoNatural'){
-      g.gain.exponentialRampToValueAtTime(peak*.45,hold+release*.25)
-      g.gain.exponentialRampToValueAtTime(peak*.08,hold+release*.59)
-    }
+    if(piano){
+      // Keep the hammer transient intact. Gradually reveal the quiet part of
+      // the recorded decay as it rings, with less lift in the lower register.
+      const depth=clamp((this.pedal??70)/100,0,1)
+      const lift=depth*(midi<53?.48:1.04)*(this.song.mood.latin||this.song.bpm>110?.60:1)
+      const bloom=peak*(1+lift*(1-Math.exp(-(hold-time)/.85)))
+      g.gain.setValueAtTime(peak,Math.min(hold,time+.105))
+      g.gain.linearRampToValueAtTime(bloom,Math.min(hold,time+1.36))
+      g.gain.setValueAtTime(bloom,hold)
+      g.gain.exponentialRampToValueAtTime(bloom*(.45+.14*depth),hold+release*.25)
+      g.gain.exponentialRampToValueAtTime(bloom*(.08+.055*depth),hold+release*.59)
+    }else g.gain.setValueAtTime(peak,hold)
     g.gain.exponentialRampToValueAtTime(0.0001, end);
     src.connect(g);
 
     let node = g;
+    if(piano && (this.pedal??70)>0){
+      // Re-striking a key replaces its vibrating string instead of stacking
+      // correlated copies. A short crossfade preserves the previous decay.
+      const last=this.strings.get(midi)
+      if(last && last.end>time && last.time<=time){
+        last.gain.setTargetAtTime(0,time,.044)
+      }
+      const damper=ac.createGain()
+      g.connect(damper)
+      node=damper
+      this.strings.set(midi,{time,end,gain:damper.gain})
+    }
     if (def.velCut && o.velTone !== false) {
       const lp = ac.createBiquadFilter();
       lp.type = 'lowpass';

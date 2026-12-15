@@ -32,7 +32,12 @@
 <input id="master" aria-label="全体音量" type="range" min="0" max="100"><output id="masterVal"></output></div>
 <div id="status" role="status"></div></div></section>
 <section class="choices"><h2>ジャンル <small>STYLE</small></h2><div id="genres"></div></section>
-<section class="bottom"><div><h2>ミキサー <small>MIXER</small></h2><div id="channels"></div></div>
+<section class="room">
+<div><h2>カフェの雑音モード</h2><span>店内の話し声・カップと食器の音</span></div>
+<div class="strip"><button id="cafeOff" aria-pressed="false" aria-label="カフェの雑音モード"><i></i><span id="roomState">オフ</span></button>
+<input id="cafe" type="range" min="0" max="100" aria-label="カフェの雑音の音量"><output id="cafeVal" for="cafe"></output></div></section>
+<section class="bottom"><div><h2>ミキサー <small>MIXER</small></h2><div id="channels"></div>
+<div class="strip pedal"><label for="pedal">ピアノのペダル</label><input type="range" id="pedal" min="0" max="100" value="70"><output id="pedalVal" for="pedal"></output></div></div>
 <div><h2>テンポ <small>TEMPO</small><button id="auto">自動に戻す</button></h2><div class="speed"><output id="tempoVal"></output> BPM</div><input id="tempo" type="range" min="50" max="160" aria-label="テンポ"><div class="ends">50<span>160</span></div></div></section>
 </main><footer><a href="licenses.html">音源・ライセンス</a><span>SESSION &nbsp; <b id="number">—</b></span></footer>
-<script src="jazz-song-engine.js"></script><script src="music.js"></script><script src="audio.js"></script><script src="player.js"></script></body></html>
+<script src="jazz-song-engine.js"></script><script src="music.js"></script><script src="ambience.js"></script><script src="cafe.js"></script><script src="audio.js"></script><script src="player.js"></script></body></html>
