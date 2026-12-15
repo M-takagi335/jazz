@@ -35,12 +35,14 @@
 <section class="choices"><h2>ジャンル <small>STYLE</small>
 <button id="shuffle" aria-pressed="false" title="全8ジャンルを重複なしでシャッフル再生"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2q3 0 5-4m4-5q2-3 5-3h2m-3-3 3 3-3 3"/></svg>完全ランダム</button>
 </h2><p id="shuffleHint" hidden>全8ジャンルをひと巡りするごとに、順番をシャッフルします。</p><div id="genres"></div></section>
+<section class="choices"><h2>演奏編成 <small id="lineup">ENSEMBLE</small></h2><div id="bands"></div></section>
 <section class="room">
-<div><h2>カフェの雑音モード</h2><span>ふたりの話し声・スプーンやフォークが皿をこする音</span></div>
+<div><h2>カフェの雑音モード</h2><span>話し声・食器・メモを書く音・ページをめくる音</span></div>
 <div class="strip"><button id="cafeOff" aria-pressed="false" aria-label="カフェの雑音モード"><i></i><span id="roomState">オフ</span></button>
 <input id="cafe" type="range" min="0" max="100" aria-label="カフェの雑音の音量"><output id="cafeVal" for="cafe"></output></div></section>
 <section class="bottom"><div><h2>ミキサー <small>MIXER</small></h2><div id="channels"></div>
-<div class="strip pedal"><label for="pedal">ピアノのペダル</label><input type="range" id="pedal" min="0" max="100" value="70"><output id="pedalVal" for="pedal"></output></div></div>
+<div class="strip pedal"><label for="pedal">ピアノのペダル</label><input type="range" id="pedal" min="0" max="100" value="70"><output id="pedalVal" for="pedal"></output></div>
+<div class="strip pedal"><label for="sustain">ギターの余韻</label><input type="range" id="sustain" min="0" max="100"><output id="sustainVal" for="sustain"></output></div></div>
 <div><h2>テンポ <small>TEMPO</small><button id="auto">自動に戻す</button></h2><div class="speed"><output id="tempoVal"></output> BPM</div><input id="tempo" type="range" min="50" max="160" aria-label="テンポ"><div class="ends">50<span>160</span></div></div></section>
 </main><footer><a href="licenses.html">音源・ライセンス</a><span>SESSION &nbsp; <b id="number">—</b></span></footer>
-<script src="jazz-song-engine.js"></script><script src="music.js"></script><script src="ambience.js"></script><script src="cafe.js"></script><script src="flac-decoder.min.js"></script><script src="audio.js"></script><script src="player.js"></script></body></html>
+<script src="jazz-song-engine.js"></script><script src="guitar.js"></script><script src="music.js"></script><script src="ambience.js"></script><script src="cafe.js"></script><script src="flac-decoder.min.js"></script><script src="audio.js"></script><script src="player.js"></script></body></html>

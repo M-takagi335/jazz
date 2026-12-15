@@ -2344,6 +2344,9 @@ class SongEngine {
     if (!cur) return;
 
     const sec = cur.sec;
+    if(song.ensemble==='solo'&&!s){
+      this.guitarPlayer.pick(40+(cur.rootPc+8)%12,time,this.stepDur*6,.43*this._touch('bass'),'root')
+    }
     if(bar===song.totalBars-1){
       if(!s){
         const hold=this.stepDur*15
@@ -2689,7 +2692,8 @@ class SongEngine {
         const at = t + rand(-human.timing, human.timing);
         this._inArp = true;
         try {
-          this._sample(inst, ev.midi, at, this.stepDur * ev.dur, ev.vel * arpAmt * dyn, this.arpTone, opts);
+          if(this.guitarPlayer?.plays('lead'))this.guitarPlayer.pick(ev.midi,at,this.stepDur*ev.dur,ev.vel*arpAmt*dyn,'arp')
+          else this._sample(inst, ev.midi, at, this.stepDur * ev.dur, ev.vel * arpAmt * dyn, this.arpTone, opts);
         } finally {
           this._inArp = false;
         }
@@ -2859,6 +2863,7 @@ class SongEngine {
     return contour*accent
   }
   _keys(notes,t,d,v){
+    if(this.guitarPlayer?.plays('comp'))return this.guitarPlayer.chord(t,d,v)
     const staccato=this.song.mood.latin||this.song.bpm>110
     const remaining=(16-((this.songStep-1)%16))*this.stepDur
     const voice=this.melodyEvents.find(e=>e.step===(this.songStep-1)%16)
@@ -2876,12 +2881,13 @@ class SongEngine {
   }
   _lead(n,t,d,v){
     const strength=Math.min(.92,1.04*Math.pow(v,.90)*this._touch('lead'))
+    if(this.guitarPlayer?.plays('lead'))return this.guitarPlayer.melody(n,t,d,strength)
     this._sample('pianoNatural',n,t,d+.06,strength,this.keysTone,
       {release:this.song.bpm>110?.78:d<.38?.91:1.65})
   }
-  _bass(n,t,d,v){if(!this.song.mood.solo)this._sample('ubass',n,t,d,Math.min(.95,v*this._touch('bass')*.89),this.bassTone,{pan:-.055})}
+  _bass(n,t,d,v){if(!this.song.mood.solo&&this.song.ensemble!=='solo')this._sample('ubass',n,t,d,Math.min(.95,v*this._touch('bass')*.89),this.bassTone,{pan:-.055})}
   hit(i,t,v,g,pan=0,fade){
-    if(this.song.mood.solo)return
+    if(this.song.mood.solo||this.song.ensemble==='solo')return
     v*=this._touch('drum')
     this._drumSample('d'+i+(i<11&&v>rand(.21,.42)?'m':'s'),t,v,{gain:g,pan,fade,tail:fade?.15:0,rate:rand(.983,1.017)})
   }

@@ -27,6 +27,8 @@ function title(seed){
  return ['Velvet','Golden','Amber','Quiet','Indigo','Autumn','Silver','Midnight','Blue','Honey','Sunday','April','Little','Summer','Winter','Soft'][seed%16]+' '+['Steps','Afterglow','Letters','Terrace','Waltz','Avenue','Window','Lights','Sketch','Coffee','Bloom','Skies','Moon','Hour','Reverie','Room','Echoes','Harbor','Garden'][Math.floor(seed/65536)%19]
 }
 function makeEngine(ctx,samples,buses){
- return JazzSong.createEngine(ctx,{styles,samples,title,...buses,instrumentSpecs:{
+ const e=JazzSong.createEngine(ctx,{styles,samples,title,...buses,instrumentSpecs:{
  pianoNatural:{gain:.77,attack:.002,release:1.86,velCut:9700},ubass:{gain:.78,attack:.003,release:.51,velCut:4800}}})
+ e.guitarPlayer=new GuitarPlayer(e,buses.guitar)
+ return e
 }

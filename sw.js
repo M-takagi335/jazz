@@ -1,7 +1,7 @@
 const prefix='nocturne-'+self.registration.scope+'-'
-const version=prefix+'9'
-const shell=['./','index.html','style.css','audio.js','flac-decoder.min.js','ambience.js','cafe.js','music.js','jazz-song-engine.js','player.js','licenses.html','LICENSE.txt','Swirly.txt']
-const banks=Array.from({length:14},(_,i)=>'bank'+i+'.js')
+const version=prefix+'10'
+const shell=['./','index.html','style.css','audio.js','flac-decoder.min.js','ambience.js','cafe.js','music.js','guitar.js','Guitar-CC0.txt','jazz-song-engine.js','player.js','licenses.html','LICENSE.txt','Swirly.txt']
+const banks=Array.from({length:19},(_,i)=>'bank'+i+'.js')
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(version)
  await cache.addAll(shell.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})))
@@ -13,7 +13,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys()){
    if(!key.startsWith(prefix)||key===version)continue
    // Version 5 used the same recordings. Preserve them across the upgrade.
-   if([prefix+'5',prefix+'6',prefix+'7',prefix+'8'].includes(key)){
+   if([prefix+'5',prefix+'6',prefix+'7',prefix+'8',prefix+'9'].includes(key)){
      const old=await caches.open(key)
      for(const path of banks){
        const hit=await old.match(path)
