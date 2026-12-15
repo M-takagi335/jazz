@@ -20,3 +20,5 @@
 #shuffle[aria-pressed=true]{background:var(--gold);color:#211811}
 #shuffleHint{color:var(--gold);font-size:12px;margin:0 0 15px}
 @media(max-width:420px){.choices h2{gap:8px}#shuffle{padding:8px 11px}}
+
+#status{overflow-wrap:anywhere;line-height:1.4}#status:not(:empty){position:static;margin-top:10px}

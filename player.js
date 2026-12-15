@@ -117,10 +117,10 @@ async function toggle(){
  $('play').disabled=true
  try{
  ctx??=new AudioContext({latencyHint:'playback'})
- await ctx.resume()
+ await deadline(ctx.resume(),15000,'オーディオの起動')
  if(!engine){
    $('status').textContent='音源を展開中…'
-   bank=await loadBank(ctx,n=>$('status').textContent='音源を準備中　'+n+' / 152')
+   bank=await loadBank(ctx,(n,phase)=>$('status').textContent=(phase||'音源を準備中')+'　'+n+' / 152')
    mix=mixer(ctx,config)
    engine=makeEngine(ctx,bank,mix.buses)
    engine.pedal=config.pedal

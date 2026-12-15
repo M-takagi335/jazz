@@ -2737,7 +2737,7 @@ class SongEngine {
     const serial = this._sampleSerial;
     this._sampleSerial = (serial + 1) & 0x7fffffff;
 
-    let buffer = picked.buffer;
+    let buffer = picked.layers?.length ? null : picked.buffer;
     if (picked.layers && picked.layers.length) {
       let bestLayer = picked.layers[0];
       let bestDist = Infinity;

@@ -24,7 +24,7 @@ Cafe.wav はカフェジャズの冒頭30秒です。ブラウザの再生とは
 
 このフォルダーの中身をディレクトリ構造を保って、GitHub Pages などの静的ホスティングの公開ルートに置きます。ビルド工程はありません。例えば GitHub Pages ならリポジトリの main ブランチ直下にファイルを入れ、Settings → Pages から main / (root) を公開元に指定します。公開 URL の index.html を開き、再生と音源・ライセンスのリンクを確認します。
 
-- 必須ファイルは index.html、style.css、jazz-song-engine.js、music.js、audio.js、ambience.js、cafe.js、player.js、bank0.js 〜 bank13.js、sw.js、licenses.html、LICENSE.txt、Swirly.txt です。JS は JavaScript の MIME タイプで配信します。パスはすべて相対指定です。
+- 必須ファイルは index.html、style.css、jazz-song-engine.js、music.js、audio.js、flac-decoder.min.js、decoder-MIT.txt、libFLAC.txt、LGPL-3.txt、GPL-3.txt、codec-parser-2.5.0.tgz、ambience.js、cafe.js、player.js、bank0.js 〜 bank13.js、sw.js、licenses.html、LICENSE.txt、Swirly.txt です。JS は JavaScript の MIME タイプで配信します。パスはすべて相対指定です。
 - 音源パックは計約139.3 MB、最大ファイル約11 MB。HTTPS では Service Worker が初回にアプリを、再生時に読み込んだ音源を順次キャッシュします。初回取得完了前の切断やストレージ不足、ブラウザの削除処理で利用できなくなることがあります。更新時は sw.js の version の末尾を変更して再配信し、前のタブをすべて閉じてから開きます。ローカル直接起動では同梱ファイルを読みます。
 - WAV、README は配信しなくても動作します。権利表示とリンクは残してください。
 
@@ -66,3 +66,10 @@ Windows Chrome でペダル0%、70%、100%を同じ演奏計画でレンダリ�
 ## 完全ランダム
 
 ジャンル欄の「完全ランダム」を押すと、全8ジャンルを一度ずつランダムな順で再生します。次の周回の先頭も前曲とは別ジャンルです。曲送りも順番に含みます。テンポの手動変更はこのモードでは現在の曲に限り、次曲で自動に戻ります。ボタンをもう一度押すと現在のジャンルに固定されます。モードは保存し、ページの再読み込み時には新しい順番で始めます。
+
+
+## モバイル向け音源読み込みの修正
+
+ピアノ100件は同梱の WebAssembly 版 libFLAC で順次デコードし、WAV 52件のみブラウザの標準デコーダーを使います。通信は60秒でタイムアウトし1回再試行します。デコードのタイムアウトは1件15秒です。タッチ端末では録音ごとにピークを基準として16ビットPCMに一時保存します。周波数とチャンネル数を維持し、再生用のバッファは直近14件まで再利用します。発音中の音は終了まで保持します。Chrome のタッチ端末設定で音源保管分が約150 MBとなりました。ブラウザやキャッシュ、再生中の作業領域は別に必要です。実機のSafariは未検証です。
+
+flac-decoder.min.js は @wasm-audio-decoders/flac 0.2.12 の独立した配布ファイルです。互換版に置き換えられます。codec-parser のソースは同梱の tgz にあります。再ビルド手順は https://github.com/eshaz/wasm-audio-decoders を参照してください。

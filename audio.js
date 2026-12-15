@@ -1,23 +1,96 @@
-async function loadBank(ctx,progress){
- let done=0
- const data={},roots={b:[],p:[]}
- for(let index=0;index<14;index++){
- const pack=await new Promise((resolve,reject)=>{
-   window.receiveBank=value=>{script.remove();resolve(value)}
+function deadline(promise,ms,label){
+ let timer
+ return Promise.race([promise,new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(Error(label+' がタイムアウトしました。再生を押して再試行してください')),ms)
+ })]).finally(()=>clearTimeout(timer))
+}
+async function readPack(index){
+ const name='bank'+index+'.js'
+ if(location.protocol==='file:'){
    let script=document.createElement('script')
-   script.src='bank'+index+'.js'
-   script.onerror=()=>reject(Error('bank'+index+'.js が見つかりません。配置を確認してください'))
-   document.head.append(script)
- })
- delete window.receiveBank
+   try{
+     return await deadline(new Promise((resolve,reject)=>{
+       window.receiveBank=resolve
+       script.src=name
+       script.onerror=()=>reject(Error(name+' が見つかりません'))
+       document.head.append(script)
+     }),60000,name)
+   }finally{script.remove();delete window.receiveBank}
+ }
+ // Parse the existing JSON payload without retaining a large compiled script.
+ for(let retry=0;retry<2;retry++){
+   const abort=new AbortController()
+   const timer=setTimeout(()=>abort.abort(),60000)
+   try{
+     const response=await fetch(name,{signal:abort.signal,cache:retry?'reload':'default'})
+     if(!response.ok)throw Error('HTTP '+response.status)
+     const body=(await response.text()).trim()
+     if(!body.startsWith('receiveBank(')||!body.endsWith(')'))throw Error('不完全な音源')
+     return JSON.parse(body.slice(12,-1))
+   }catch(e){if(retry)throw Error(name+' の取得失敗 '+e.message)}
+   finally{clearTimeout(timer)}
+ }
+}
+function unpack(encoded){
+ if(Uint8Array.fromBase64)return Uint8Array.fromBase64(encoded)
+ const str=atob(encoded),out=new Uint8Array(str.length)
+ for(let i=0;i<out.length;i++)out[i]=str.charCodeAt(i)
+ return out
+}
+async function loadBank(ctx,progress){
+ let done=0,decoder,bytesHeld=0
+ const data={},roots={b:[],p:[]},cache=new Map()
+ const compact=navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches
+ function retain(id,b){
+   if(!compact){bytesHeld+=b.length*b.numberOfChannels*4;return b}
+   const {length,sampleRate,numberOfChannels,peak,rms,trim}=b
+   const scale=32767/peak
+   const pcm=new Int16Array(length*numberOfChannels)
+   for(let c=0;c<numberOfChannels;c++){
+     const x=b.getChannelData(c)
+     for(let i=0;i<length;i++)pcm[c*length+i]=Math.round(x[i]*scale)
+   }
+   bytesHeld+=pcm.byteLength
+   return {length,sampleRate,numberOfChannels,peak,rms,trim,pcm,scale}
+ }
+ function getAudio(id){
+   const entry=data[id]
+   if(!compact)return entry
+   if(cache.has(id))return cache.get(id)
+   const {length,sampleRate,numberOfChannels,pcm,scale,trim}=entry
+   const buffer=ctx.createBuffer(numberOfChannels,length,sampleRate)
+   for(let c=0;c<numberOfChannels;c++){
+     const x=buffer.getChannelData(c)
+     for(let i=0;i<length;i++)x[i]=pcm[c*length+i]/scale
+   }
+   buffer.trim=trim
+   if(cache.size>=14)cache.delete(cache.keys().next().value)
+   cache.set(id,buffer)
+   return buffer
+ }
+ async function decodeFile(bytes,type){
+   if(type!=='p')return deadline(ctx.decodeAudioData(bytes.buffer),15000,'WAV')
+   if(!decoder){
+     if(!window['flac-decoder']?.FLACDecoder)throw Error('FLACデコーダーを読み込めません。ページを再読み込みしてください')
+     decoder=new window['flac-decoder'].FLACDecoder()
+     await deadline(decoder.ready,12000,'FLAC初期化')
+   }
+   const file=await deadline(decoder.decodeFile(bytes),15000,'FLAC')
+   if(!file.samplesDecoded||file.errors?.length)throw Error('FLACデータが不完全です')
+   return {numberOfChannels:file.channelData.length,sampleRate:file.sampleRate,getChannelData:c=>file.channelData[c]}
+ }
+ try{
+ for(let index=0;index<14;index++){
+ progress(done,'音源を取得中（'+(index+1)+'/14）')
+ const pack=await readPack(index)
  const list=Object.keys(pack)
  async function decode(){
    while(list.length){
      const f=list.pop(),type=f[0],id=f.split('.')[0]
      try{
-       const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(pack[f]):Uint8Array.from(atob(pack[f]),c=>c.charCodeAt(0))
+       const bytes=unpack(pack[f])
        delete pack[f]
-       const raw=await ctx.decodeAudioData(bytes.buffer)
+       const raw=await decodeFile(bytes,type)
        const a=raw.getChannelData(0),rate=raw.sampleRate
        let peak=0,start=0
        
@@ -44,17 +117,19 @@ async function loadBank(ctx,progress){
        }
        b.trim=type==='p'?Math.min(.59/peak,.103/rms):
          type==='b'?Math.min(.55/peak,.125/rms):.38/peak
-       b.rms=rms; b.peak=peak; data[id]=b
+       b.rms=rms; b.peak=peak; data[id]=retain(id,b)
        if(type!=='d'){
          let n=+id.slice(1).split('-')[0]
          if(!roots[type].includes(n))roots[type].push(n)
        }
        progress(++done)
+       if(done%3===0)await new Promise(r=>setTimeout(r,0))
      }catch(err){throw Error(f+' の読み込み失敗 '+err.message)}
    }
  }
- await Promise.all(Array.from({length:4},decode))
+ await decode()
  }
+ }finally{decoder?.free()}
  if(done!==152)throw Error("音源パックが不完全です")
  for(let a of Object.values(roots))a.sort((x,y)=>x-y)
 
@@ -71,14 +146,14 @@ async function loadBank(ctx,progress){
    }
  }
  return {ready:Promise.resolve(),isReady:()=>true,trimFor:()=>1,
- bytes:Object.values(data).reduce((s,b)=>s+b.length*b.numberOfChannels*4,0),
- drum:n=>data[n],drumVariant:n=>({buffer:data[n]}),
+ bytes:bytesHeld,compact,
+ drum:n=>data[n]?getAudio(n):null,drumVariant:n=>({buffer:getAudio(n)}),
  pickChain(chain,midi){
    const bass=chain.includes('ubass'),k=bass?'b':'p'
    const root=roots[k].reduce((a,b)=>Math.abs(a-midi)<=Math.abs(b-midi)?a:b)
-   const get=i=>data[k+root+'-'+i]
+   const get=i=>getAudio(k+root+'-'+i)
    if(bass)return {root,name:'ubass',buffer:get(1),takes:[get(1),get(2)]}
-   return {root,name:'pianoNatural',buffer:get(7),layers:velocities.map((v,i)=>({min:.05+i*.17,max:.22+i*.17,buffer:get(v)}))}
+   return {root,name:'pianoNatural',get buffer(){return get(7)},layers:velocities.map((v,i)=>({min:.05+i*.17,max:.22+i*.17,get buffer(){return get(v)}}))}
  }}
 }
 function mixer(ctx,settings){

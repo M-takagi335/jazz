@@ -1,6 +1,6 @@
 const prefix='nocturne-'+self.registration.scope+'-'
-const version=prefix+'8'
-const shell=['./','index.html','style.css','audio.js','ambience.js','cafe.js','music.js','jazz-song-engine.js','player.js','licenses.html','LICENSE.txt','Swirly.txt']
+const version=prefix+'9'
+const shell=['./','index.html','style.css','audio.js','flac-decoder.min.js','ambience.js','cafe.js','music.js','jazz-song-engine.js','player.js','licenses.html','LICENSE.txt','Swirly.txt']
 const banks=Array.from({length:14},(_,i)=>'bank'+i+'.js')
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const cache=await caches.open(version)
@@ -13,7 +13,7 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
  for(const key of await caches.keys()){
    if(!key.startsWith(prefix)||key===version)continue
    // Version 5 used the same recordings. Preserve them across the upgrade.
-   if([prefix+'5',prefix+'6',prefix+'7'].includes(key)){
+   if([prefix+'5',prefix+'6',prefix+'7',prefix+'8'].includes(key)){
      const old=await caches.open(key)
      for(const path of banks){
        const hit=await old.match(path)
@@ -31,7 +31,7 @@ self.addEventListener('fetch',event=>{
  const cache=caches.open(version)
  if(banks.includes(path)){
    const load=cache.then(async c=>{
-     const hit=await c.match(path)
+     const hit=req.cache==="reload"?null:await c.match(path)
      if(hit)return {res:hit}
      const res=await fetch(req)
      return {res,save:res.ok?c.put(path,res.clone()).catch(()=>{}):null}
